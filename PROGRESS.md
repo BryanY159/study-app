@@ -321,7 +321,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | | Milestone | Status |
 |---|---|---|
 | M0 | Branch, brief, plan, CLAUDE.md | done |
-| M1 | Tokens and appearance store | in progress |
+| M1 | Tokens and appearance store | done, awaiting the dark-hex review |
 | M2 | Settings screen and study settings | |
 | M3 | App-icon pipeline and subpage | |
 | M4 | Navigation shell | |
@@ -333,4 +333,6 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | M10 | Packs and Welcome | |
 | M11 | Shortcuts, audit, docs, version | |
 
-**Existing tests changed because the brief changed the UI** (test, and why): none yet.
+**Existing tests changed because the brief changed the UI** (test, and why):
+- `src/ui/tokens.test.ts`: rewritten for the new token structure (themes, 8 accents, shape and shadow tokens). Every old text pairing is still checked, now for each accent in both themes.
+- `e2e/responsive.spec.ts` "dark mode follows the system setting": the expected dark colors are the brief's new dark palette (bg #11161D, surface #1B222B, text #E6EAEE).

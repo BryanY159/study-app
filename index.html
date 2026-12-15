@@ -4,6 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Study</title>
+    <!-- First paint: apply the saved appearance before the app loads (same rules as src/ui/appearance.ts). -->
+    <script>
+      (function () {
+        var pick = function (list, v, d) { return list.indexOf(v) >= 0 ? v : d; };
+        var a = {};
+        try { a = JSON.parse(localStorage.getItem('study-ui:appearance') || 'null') || {}; } catch (e) {}
+        var theme = pick(['light', 'dark', 'system'], a.theme, 'system');
+        var dark = theme === 'system' ? !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) : theme === 'dark';
+        var r = document.documentElement;
+        r.setAttribute('data-theme', dark ? 'dark' : 'light');
+        r.setAttribute('data-theme-setting', theme);
+        r.setAttribute('data-accent', pick(['green', 'teal', 'blue', 'purple', 'yellow', 'orange', 'red', 'pink'], a.accent, 'green'));
+        r.setAttribute('data-corners', pick(['sharp', 'medium', 'rounded'], a.corners, 'medium'));
+        r.setAttribute('data-shadows', a.shadows === true ? 'on' : 'off');
+        r.setAttribute('data-laptop-nav', pick(['sidebar', 'top'], a.laptopNav, 'sidebar'));
+      })();
+    </script>
     <meta name="description" content="Drills, mock exams and flashcards for the content packs you import. Works offline." />
     <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml" />
     <!-- iOS: home-screen icon and standalone mode (iOS ignores manifest icons). -->

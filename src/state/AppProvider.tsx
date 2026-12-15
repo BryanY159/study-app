@@ -14,6 +14,8 @@ import { requestPersistence, type Persistence, type StorageManagerLike } from '.
 import { mergeCardsForSync, mergeFlagsForSync, mergeProgressForSync, sameDoc } from '../storage/sync';
 import { cleanLabel, type SyncFile } from '../storage/syncFile';
 import { StartupError } from '../ui/screens/StartupError';
+import { applyAppearance, parseAppearance, writeMirror, type Appearance } from '../ui/appearance';
+import { safeLocalStorage } from '../storage/legacy';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -77,6 +79,8 @@ export interface AppState {
   newerVersionData: boolean;
   /** Device-local values (label, last export, reminder snooze). Never synced. */
   meta: Meta;
+  /** How the app looks on this device: `meta.appearance`, completed with the defaults. */
+  appearance: Appearance;
   /** Whether the browser promised to keep this site's data. null until it has answered. */
   persistence: Persistence | null;
   shareEnv: ShareEnv;
@@ -107,6 +111,8 @@ export interface AppActions {
   undoRating: (u: CardUndo) => void;
   setNewCardsPerDay: (n: number) => void;
   setDeviceLabel: (label: string) => void;
+  /** Change how the app looks on this device (kept in the device-local meta store, never synced). */
+  setAppearance: (patch: Partial<Appearance>) => void;
   markExported: () => void;
   snoozeReminder: (until: string) => void;
 }
@@ -162,6 +168,9 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [drill, setDrill] = useState<DrillRun | null>(null);
   const [meta, setMeta] = useState<Meta>({});
+  // The newest meta, for actions that build a value from the current one (setAppearance merges a patch).
+  const latestMeta = useRef<Meta>({});
+  latestMeta.current = meta;
   const [persistence, setPersistence] = useState<Persistence | null>(null);
   const [share] = useState<ShareEnv>(() => shareEnv ?? browserShareEnv());
   const writes = useRef(Promise.resolve());
@@ -207,6 +216,20 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
     },
     [metaStore],
   );
+
+  const appearance = useMemo(() => parseAppearance(meta.appearance), [meta.appearance]);
+  // Show it (and keep the first-paint copy in localStorage current). System follows the device live.
+  useEffect(() => {
+    if (!loaded) return;
+    applyAppearance(appearance);
+    // Only once she has chosen something: a device that never changed a look writes nothing to localStorage.
+    if (meta.appearance) writeMirror(safeLocalStorage(), appearance);
+    if (appearance.theme !== 'system' || typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia('(prefers-color-scheme: dark)');
+    const on = () => applyAppearance(appearance);
+    list.addEventListener('change', on);
+    return () => list.removeEventListener('change', on);
+  }, [loaded, appearance, meta.appearance]);
 
   // Ask the browser to keep this site's data (once per start, while not granted).
   useEffect(() => {
@@ -393,6 +416,11 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       setNewCardsPerDay: (n) => updateProgress((p) => ({ ...p, settings: { ...p.settings, newCardsPerDay: Math.max(0, Math.min(500, Math.round(n))) } })),
       setActivePack: (packId) => updateProgress((p) => ({ ...p, settings: { ...p.settings, activePackId: packId } })),
       setDeviceLabel: (label) => patchMeta({ deviceLabel: cleanLabel(label) || undefined }),
+      setAppearance: (patch) => {
+        const next = { ...parseAppearance(latestMeta.current.appearance), ...patch };
+        latestMeta.current = { ...latestMeta.current, appearance: next }; // two changes in one tick both land
+        patchMeta({ appearance: next });
+      },
       markExported: () => patchMeta({ lastExportAt: now().toISOString(), reminderSnoozedUntil: undefined }),
       snoozeReminder: (until) => patchMeta({ reminderSnoozedUntil: until }),
     }),
@@ -416,6 +444,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
     drill,
     newerVersionData: !!(store as { newerVersionData?: boolean }).newerVersionData,
     meta,
+    appearance,
     persistence,
     shareEnv: share,
     updates,

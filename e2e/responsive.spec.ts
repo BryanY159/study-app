@@ -90,8 +90,8 @@ test('dark mode follows the system setting, with no hard-coded light background'
     card: getComputedStyle(document.querySelector('.card')!).backgroundColor,
     text: getComputedStyle(document.body).color,
   }));
-  expect(colors.body).toBe('rgb(16, 21, 27)');
-  expect(colors.card).toBe('rgb(24, 32, 41)');
-  expect(colors.text).toBe('rgb(231, 236, 241)');
+  expect(colors.body).toBe('rgb(17, 22, 29)');
+  expect(colors.card).toBe('rgb(27, 34, 43)');
+  expect(colors.text).toBe('rgb(230, 234, 238)');
   await context.close();
 });
