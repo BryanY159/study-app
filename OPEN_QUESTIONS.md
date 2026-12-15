@@ -37,3 +37,7 @@ where it's used. Please review at the end of the run.
   3. investigate further before release.
 - **Default:** (1). Nothing else is changed in this run.
 
+
+## Future idea: say when a stored pack fails to load (v3.0.0)
+- **Today:** `loadImportedPacks` leaves out a stored pack that no longer passes validation, without telling anyone.
+- **Idea:** show a notice naming the pack and the reason. Not part of v3.0.0; no decision needed now.
