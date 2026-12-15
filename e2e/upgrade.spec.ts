@@ -81,9 +81,16 @@ test('a device with v2.3.1 data keeps its pack, progress, card boxes and flags',
 test('a v2-format pack and a v2.3.1 sync file import', async ({ page }) => {
   await importPack(page, '/', PACK);
   await page.getByTestId('sync-input').setInputFiles(SYNC);
+  // Reload the instant success is reported, with no wait at all: everything must already be saved.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[data-testid=data-message]')?.textContent?.includes('Merged')) return;
+      observer.disconnect();
+      location.reload();
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  const reloaded = page.waitForEvent('load');
   await page.getByTestId('sync-import').getByRole('button', { name: 'Merge' }).click();
-  await expect(page.getByTestId('data-message')).toContainText('Merged');
-  // The docs are saved one after another; wait for the flags (and then the cards) before moving on.
-  await waitForSaved(page, 'docs', 'flags', "v.flags.some((f) => f.id === 'v23-flag-card')");
+  await reloaded;
   await expectUpgraded(page);
 });

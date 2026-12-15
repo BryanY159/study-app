@@ -3,6 +3,7 @@ import { deliverFile } from '../../storage/backup';
 import { nothingNew, previewMerge, type MergePreview } from '../../storage/sync';
 import { fileCounts, makeSyncFile, parseSyncFile, type SyncFile } from '../../storage/syncFile';
 import { useApp } from '../../state/AppProvider';
+import { lockNavigation } from '../router';
 
 const fileStamp = (d = new Date()) => d.toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
@@ -30,6 +31,7 @@ export function previewLines(p: MergePreview): string[] {
 export function useSyncImport(onDone: (r: ImportResult) => void) {
   const { progress, flags, cards, restoreBackup, mergeSyncFile, meta, shareEnv, now } = useApp();
   const [pending, setPending] = useState<{ file: SyncFile; upgradedFrom: number | null; how: 'merge' | 'replace'; safetyName: string | null } | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -47,6 +49,32 @@ export function useSyncImport(onDone: (r: ImportResult) => void) {
   if (!pending) return { pick, panel: null };
 
   const { file } = pending;
+
+  // Success is reported only once everything is on disk; until then the app stays on this screen.
+  const apply = async (how: 'merge' | 'replace') => {
+    setSaving(true);
+    const release = lockNavigation();
+    try {
+      await (how === 'merge' ? mergeSyncFile(file) : restoreBackup(file));
+      close({ ok: true, how, file });
+    } catch {
+      close({ ok: false, error: 'The file could not be saved on this device. Keep the file, reload the app and import it again.' });
+    } finally {
+      release();
+      setSaving(false);
+    }
+  };
+
+  if (saving) {
+    const panel = (
+      <div className="dialog-backdrop">
+        <div className="dialog" role="alertdialog" aria-modal="true" aria-label="Saving" data-testid="sync-saving">
+          <p>Saving… keep the app open.</p>
+        </div>
+      </div>
+    );
+    return { pick, panel };
+  }
   const preview = previewMerge({ progress, flags, cards }, file);
   const lines = previewLines(preview);
   const here = fileCounts({ progress, flags, cards });
@@ -108,10 +136,7 @@ export function useSyncImport(onDone: (r: ImportResult) => void) {
             <button
               type="button"
               className="btn primary"
-              onClick={() => {
-                mergeSyncFile(file);
-                close({ ok: true, how: 'merge', file });
-              }}
+              onClick={() => void apply('merge')}
             >
               Merge
             </button>
@@ -167,10 +192,7 @@ export function useSyncImport(onDone: (r: ImportResult) => void) {
             <button
               type="button"
               className="btn primary"
-              onClick={() => {
-                restoreBackup(file);
-                close({ ok: true, how: 'replace', file });
-              }}
+              onClick={() => void apply('replace')}
             >
               Replace with this file
             </button>

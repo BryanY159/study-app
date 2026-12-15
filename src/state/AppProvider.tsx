@@ -17,6 +17,10 @@ import { StartupError } from '../ui/screens/StartupError';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
+async function allWritten(writes: Promise<boolean>[]): Promise<void> {
+  if ((await Promise.all(writes)).includes(false)) throw new Error('Not every change could be saved.');
+}
+
 /** A card session in progress. */
 export interface CardRun {
   packId: string;
@@ -91,9 +95,10 @@ export interface AppActions {
   removeFlag: (id: string) => void;
   importPack: (text: string) => Promise<{ ok: true; pack: Pack; replaced: number | null } | { ok: false; error: string }>;
   /** Replace: progress and flags become the file's (the caller confirms and saves a safety copy first). */
-  restoreBackup: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => void;
+  /** Both resolve only once every doc is written to disk, and reject if any write failed. */
+  restoreBackup: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => Promise<void>;
   /** Merge: adds what the file has that this device doesn't (sync rules, see sync.ts). */
-  mergeSyncFile: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => void;
+  mergeSyncFile: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => Promise<void>;
   setActivePack: (packId: string) => void;
   setCardRun: (r: CardRun | null) => void;
   /** Rate a card: logs the review and (unless cramming) moves it between boxes. Returns what Undo needs. */
@@ -217,16 +222,18 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
     };
   }, [loaded, storageManager, metaStore]);
 
-  /** Write-through: update state now, persist in order. */
+  /** Write-through: update state now, persist in order. Resolves to whether this write succeeded. */
   const persist = useCallback(
-    (doc: 'progress' | 'flags' | 'cards', data: ProgressDoc | FlagsDoc | CardsDoc, replace = false) => {
+    (doc: 'progress' | 'flags' | 'cards', data: ProgressDoc | FlagsDoc | CardsDoc, replace = false): Promise<boolean> => {
       setSaveStatus('saving');
-      writes.current = writes.current
+      const written = writes.current
         .then(() => store.write(doc, data, { replace }))
         .then(
-          () => setSaveStatus('saved'),
-          () => setSaveStatus('error'),
+          () => (setSaveStatus('saved'), true),
+          () => (setSaveStatus('error'), false),
         );
+      writes.current = written.then(() => undefined);
+      return written;
     },
     [store],
   );
@@ -239,7 +246,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       const next = opts.system ? changed : { ...changed, updatedAt: new Date().toISOString() };
       latest.current.progress = next;
       setProgress(next);
-      persist('progress', next, opts.replace);
+      return persist('progress', next, opts.replace);
     },
     [persist],
   );
@@ -250,7 +257,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       const next = opts.system ? changed : { ...changed, updatedAt: new Date().toISOString() };
       latest.current.flags = next;
       setFlags(next);
-      persist('flags', next, opts.replace);
+      return persist('flags', next, opts.replace);
     },
     [persist],
   );
@@ -261,7 +268,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       const next = opts.system ? changed : { ...changed, updatedAt: new Date().toISOString() };
       latest.current.cards = next;
       setCards(next);
-      persist('cards', next, opts.replace);
+      return persist('cards', next, opts.replace);
     },
     [persist],
   );
@@ -346,14 +353,18 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       restoreBackup: (b) => {
         // Stamped, so an older copy of this device's data merged later only adds what came after the restore.
         const restoredAt = new Date().toISOString();
-        updateProgress(() => ({ ...b.progress, restoredAt }), { replace: true });
-        updateFlags(() => ({ ...b.flags, restoredAt }), { replace: true });
-        updateCards(() => ({ ...(b.cards ?? emptyCards()), restoredAt }), { replace: true });
+        return allWritten([
+          updateProgress(() => ({ ...b.progress, restoredAt }), { replace: true }),
+          updateFlags(() => ({ ...b.flags, restoredAt }), { replace: true }),
+          updateCards(() => ({ ...(b.cards ?? emptyCards()), restoredAt }), { replace: true }),
+        ]);
       },
       mergeSyncFile: (b) => {
-        updateProgress((p) => mergeProgressForSync(p, b.progress));
-        updateFlags((f) => mergeFlagsForSync(f, b.flags));
-        if (b.cards) updateCards((c) => mergeCardsForSync(c, b.cards!));
+        return allWritten([
+          updateProgress((p) => mergeProgressForSync(p, b.progress)),
+          updateFlags((f) => mergeFlagsForSync(f, b.flags)),
+          ...(b.cards ? [updateCards((c) => mergeCardsForSync(c, b.cards!))] : []),
+        ]);
       },
       setCardRun,
       rateCard: ({ packId, cardId, rating, cram, examDate }) => {
