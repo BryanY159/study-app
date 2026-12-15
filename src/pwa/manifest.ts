@@ -20,3 +20,9 @@ export const manifest = {
     { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 };
+
+/** The same app with another icon: the manifest for one color variant (built next to the default one). */
+export const variantManifest = (id: string) => ({
+  ...manifest,
+  icons: manifest.icons.map((i) => ({ ...i, src: i.src.replace('icons/', `icons/${id}/`) })),
+});

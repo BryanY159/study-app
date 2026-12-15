@@ -14,6 +14,7 @@ import { InstallHelp } from './screens/InstallHelp';
 import { MockRun, MockStart } from './screens/Mock';
 import { MockResults } from './screens/MockResults';
 import { Settings } from './screens/Settings';
+import { IconPicker } from './screens/IconPicker';
 
 export function App() {
   const route = useRoute();
@@ -33,6 +34,7 @@ export function App() {
   else if (a === 'cards') screen = <CardSetup key={route.query.toString()} route={route} />;
   else if (a === 'flags') screen = <Flags />;
   else if (a === 'data') screen = <DataPage />;
+  else if (a === 'settings' && b === 'icon') screen = <IconPicker />;
   else if (a === 'settings') screen = <Settings />;
   else if (a === 'install') screen = <InstallHelp />;
   else screen = <Dashboard />;

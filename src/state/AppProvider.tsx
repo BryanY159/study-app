@@ -16,6 +16,7 @@ import { cleanLabel, type SyncFile } from '../storage/syncFile';
 import { StartupError } from '../ui/screens/StartupError';
 import { applyAppearance, parseAppearance, writeMirror, type Appearance } from '../ui/appearance';
 import { safeLocalStorage } from '../storage/legacy';
+import { applyAppIcon } from '../pwa/appIcon';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -224,6 +225,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
   useEffect(() => {
     if (!loaded) return;
     applyAppearance(appearance);
+    if (meta.appearance) applyAppIcon(appearance.icon);
     // Only once she has chosen something: a device that never changed a look writes nothing to localStorage.
     if (meta.appearance) writeMirror(safeLocalStorage(), appearance);
     if (appearance.theme !== 'system' || typeof window.matchMedia !== 'function') return;

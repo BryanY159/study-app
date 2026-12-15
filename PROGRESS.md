@@ -323,7 +323,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | M0 | Branch, brief, plan, CLAUDE.md | done |
 | M1 | Tokens and appearance store | done (dark hexes approved) |
 | M2 | Settings screen and study settings | done |
-| M3 | App-icon pipeline and subpage | |
+| M3 | App-icon pipeline and subpage | done |
 | M4 | Navigation shell | |
 | M5 | Home and All progress | |
 | M6 | Practice tab (setup) | |

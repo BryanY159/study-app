@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useApp } from '../../state/AppProvider';
+import { iconPath } from '../../pwa/appIcon';
 import { ACCENTS, type Accent } from '../appearance';
 import { Chevron, Group, Segmented, Stepper, Switch } from '../components/Controls';
 import { chipKind, CHIP_TEXT } from '../components/SaveStatus';
@@ -62,6 +63,13 @@ export function Settings() {
             ))}
           </div>
         </div>
+        <a className="set-row" href="#/settings/icon">
+          <span>App icon</span>
+          <span className="row" style={{ gap: 8 }}>
+            <img src={iconPath(appearance.icon)} alt="" width={28} height={28} />
+            <Chevron />
+          </span>
+        </a>
         <div className="set-block">
           <span>Corners</span>
           <Segmented
