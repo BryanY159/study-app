@@ -417,3 +417,33 @@ a.set-row:hover, button.set-row:hover { background: var(--surface-hover); color:
 .icon-choice { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; border: 2px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .icon-choice[aria-checked='true'] { border-color: var(--accent-ink); }
 .icon-choice img { display: block; }
+
+/* Navigation (v3.1): header with pack switcher and gear, sidebar or top bar, three bottom tabs */
+.shell-main { min-width: 0; }
+.shell.with-sidebar { display: grid; grid-template-columns: 224px minmax(0, 1fr); align-items: start; }
+.sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; padding-left: max(12px, env(safe-area-inset-left)); background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; }
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.sidebar nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--text-2); text-decoration: none; font-size: 15px; font-weight: 500; }
+.sidebar nav a.gear { margin-top: auto; }
+.sidebar nav a.active { background: var(--accent-tint); color: var(--accent-ink); font-weight: 600; }
+.nav-count { margin-left: auto; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.app-header .inner .grow { flex: 1; }
+.pack-switch { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; text-align: left; }
+.pack-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pack-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-xs); background: var(--accent-tint); color: var(--accent-ink); font-size: 13px; font-weight: 700; }
+.app-header .pack-switch { flex: 0 1 auto; }
+.app-header.compact .pack-switch .pack-badge { display: none; }
+.app-header .gear { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; color: var(--text-2); text-decoration: none; font-size: 14px; }
+.app-header .gear.active { color: var(--accent-ink); }
+.sheet h2 { padding: 0 4px 6px; }
+.sheet .pack-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sheet .pack-row[aria-current] { border: 2px solid var(--accent-ink); background: var(--accent-tint); }
+.sheet .pack-row .pack-badge { width: 40px; height: 40px; }
+.pack-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pack-check { color: var(--accent-ink); font-weight: 700; }
+.sheet a.dashed { justify-content: center; margin-top: 6px; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); color: var(--accent-ink); font-weight: 600; min-height: 48px; }
+.sheet a.manage { justify-content: center; border: 0; color: var(--accent-ink); min-height: 44px; }
+@media (min-width: 640px) {
+  .sheet-backdrop:has(> .sheet[aria-label='Your packs']) { align-items: center; justify-content: center; }
+  .sheet-backdrop > .sheet[aria-label='Your packs'] { width: 440px; border-radius: var(--radius-card); }
+}

@@ -114,7 +114,7 @@ export function Settings() {
       </Group>
 
       <Group title="Packs">
-        <a className="set-row" href="#/data">
+        <a className="set-row" href="#/packs">
           <span>Manage packs</span>
           <Chevron />
         </a>
@@ -126,7 +126,7 @@ export function Settings() {
       </Group>
 
       <Group title="Data and sync">
-        <div className="set-row" data-testid="settings-saved">
+        <div className="set-row" data-testid="save-status">
           <span className={kind === 'failed' ? 'save-status error' : undefined}>{CHIP_TEXT[kind]}</span>
           {kind === 'saved' && (
             <span className="ok-ink" aria-hidden="true">

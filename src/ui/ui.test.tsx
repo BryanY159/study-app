@@ -174,7 +174,9 @@ describe('saving on this device (no data folder)', () => {
     renderApp(makePack({ a: 3 }));
     expect(await screen.findByText('Welcome back')).toBeInTheDocument();
     expect(screen.queryByText(/data folder/i)).toBeNull();
-    expect(screen.getByTestId('save-status').textContent).toBe('Saved on this device');
+    // The save state lives in Settings (brief §2), not in the header.
+    act(() => void (window.location.hash = '#/settings'));
+    await waitFor(() => expect(screen.getByTestId('save-status').textContent).toContain('Saved on this device'));
   });
 
   it('I-2: data saved by a newer app version shows an update message and is left untouched', async () => {

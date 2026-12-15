@@ -1,4 +1,5 @@
-import { Header, TabBar } from './components/Header';
+import { Sidebar, TabBar, TopBar } from './components/Nav';
+import { chipKind, CHIP_TEXT } from './components/SaveStatus';
 import { useBreakpoint } from './useBreakpoint';
 import { UpdateBanner } from './components/UpdateBanner';
 import { useApp } from '../state/AppProvider';
@@ -18,7 +19,8 @@ import { IconPicker } from './screens/IconPicker';
 
 export function App() {
   const route = useRoute();
-  const { newerVersionData } = useApp();
+  const app = useApp();
+  const { newerVersionData, appearance } = app;
   const phone = useBreakpoint() === 'phone';
   const [a, b, c] = route.parts;
   // Runs (drill, mock, card session) use their own focused header.
@@ -33,23 +35,34 @@ export function App() {
   else if (a === 'cards' && b === 'run') screen = <CardRun />;
   else if (a === 'cards') screen = <CardSetup key={route.query.toString()} route={route} />;
   else if (a === 'flags') screen = <Flags />;
-  else if (a === 'data') screen = <DataPage />;
+  else if (a === 'data' || a === 'packs') screen = <DataPage />;
   else if (a === 'settings' && b === 'icon') screen = <IconPicker />;
   else if (a === 'settings') screen = <Settings />;
   else if (a === 'install') screen = <InstallHelp />;
   else screen = <Dashboard />;
 
+  // Full-screen flows (drill, cards, mock) show no navigation at all. Otherwise a phone has a header and
+  // bottom tabs; wider screens have the sidebar or the top bar, whichever is chosen in Settings.
+  const sidebar = !phone && !inRun && appearance.laptopNav === 'sidebar';
   return (
-    <>
-      {!inRun && <Header route={route} />}
-      <UpdateBanner path={route.path} />
-      {newerVersionData && (
-        <div className="banner warn page-banner" role="alert" data-testid="newer-version">
-          This device’s data was saved by a newer version of the app, so saving is paused to protect it. Reload to update the app.
-        </div>
-      )}
-      {screen}
+    <div className={sidebar ? 'shell with-sidebar' : 'shell'}>
+      {sidebar && <Sidebar route={route} />}
+      <div className="shell-main">
+        {!inRun && !sidebar && <TopBar route={route} />}
+        <UpdateBanner path={route.path} />
+        {chipKind(app) === 'failed' && (
+          <div className="banner error page-banner" role="alert" data-testid="save-failed">
+            {CHIP_TEXT.failed}
+          </div>
+        )}
+        {newerVersionData && (
+          <div className="banner warn page-banner" role="alert" data-testid="newer-version">
+            This device’s data was saved by a newer version of the app, so saving is paused to protect it. Reload to update the app.
+          </div>
+        )}
+        {screen}
+      </div>
       {phone && !inRun && <TabBar route={route} />}
-    </>
+    </div>
   );
 }

@@ -324,7 +324,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | M1 | Tokens and appearance store | done (dark hexes approved) |
 | M2 | Settings screen and study settings | done |
 | M3 | App-icon pipeline and subpage | done |
-| M4 | Navigation shell | |
+| M4 | Navigation shell | done |
 | M5 | Home and All progress | |
 | M6 | Practice tab (setup) | |
 | M7 | Drill question, feedback, flag sheet | |
@@ -337,3 +337,4 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 - `src/ui/tokens.test.ts`: rewritten for the new token structure (themes, 8 accents, shape and shadow tokens). Every old text pairing is still checked, now for each accent in both themes.
 - `e2e/responsive.spec.ts` "dark mode follows the system setting": the expected dark colors are the brief's new dark palette (bg #11161D, surface #1B222B, text #E6EAEE).
 - M2: `e2e/responsive.spec.ts` and `src/ui/resilience.test.tsx`: the "History & data" screen is now "Data and sync", reached through Settings (brief §3). Test settings literals gained the three new study settings. Explanation text on that screen, the install page and the backup reminder was removed (§1).
+- M4: `e2e/responsive.spec.ts` navigation test: three tabs (Home, Cards, Practice) and a gear replace the five tabs and "More"; wider screens have the sidebar by default (brief §2). `src/ui/ui.test.tsx`: the save state is checked in Settings, since it left the header. `Header.tsx` became `Nav.tsx`.
