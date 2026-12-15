@@ -321,8 +321,8 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | | Milestone | Status |
 |---|---|---|
 | M0 | Branch, brief, plan, CLAUDE.md | done |
-| M1 | Tokens and appearance store | done, awaiting the dark-hex review |
-| M2 | Settings screen and study settings | |
+| M1 | Tokens and appearance store | done (dark hexes approved) |
+| M2 | Settings screen and study settings | done |
 | M3 | App-icon pipeline and subpage | |
 | M4 | Navigation shell | |
 | M5 | Home and All progress | |
@@ -336,3 +336,4 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 **Existing tests changed because the brief changed the UI** (test, and why):
 - `src/ui/tokens.test.ts`: rewritten for the new token structure (themes, 8 accents, shape and shadow tokens). Every old text pairing is still checked, now for each accent in both themes.
 - `e2e/responsive.spec.ts` "dark mode follows the system setting": the expected dark colors are the brief's new dark palette (bg #11161D, surface #1B222B, text #E6EAEE).
+- M2: `e2e/responsive.spec.ts` and `src/ui/resilience.test.tsx`: the "History & data" screen is now "Data and sync", reached through Settings (brief §3). Test settings literals gained the three new study settings. Explanation text on that screen, the install page and the backup reminder was removed (§1).

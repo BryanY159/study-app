@@ -40,7 +40,7 @@ export function DataPage() {
 
   return (
     <main className="page narrow">
-      <h1>History &amp; data</h1>
+      <h1>Data and sync</h1>
       {msg && (
         <div className={`banner ${msg.kind}`} role="status" data-testid="data-message">
           {msg.text}
@@ -49,19 +49,12 @@ export function DataPage() {
 
       <section className="card stack" data-testid="sync-section">
         <h2>Sync &amp; backup</h2>
-        <p className="muted">
-          Your answers and flags are saved on this device only. To use another device, or to keep a backup, export a sync file and import it on the other device with
-          Merge.
-        </p>
         <p className="small" data-testid="storage-persistence">
-          {persistence === 'persistent' && 'Storage: persistent. The browser has agreed not to clear this data on its own.'}
-          {persistence === 'not-persistent' && 'Storage: not guaranteed. The browser may clear this data if the device runs low on space, so export a sync file regularly.'}
-          {(persistence === 'unknown' || persistence === null) && "Storage: this browser didn't say whether it keeps this data. Export a sync file regularly to be safe."}
+          {persistence === 'persistent' && 'Storage: persistent'}
+          {persistence === 'not-persistent' && 'Storage: not guaranteed (the browser may clear this data)'}
+          {(persistence === 'unknown' || persistence === null) && 'Storage: unknown'}
         </p>
         <DeviceLabel />
-        <p className="small">
-          <a href="#/install">Install the app</a> to use it offline from your Home Screen or app list.
-        </p>
         <p className="small muted" data-testid="last-export">
           {meta.lastExportAt ? `Last export from this device: ${new Date(meta.lastExportAt).toLocaleString()}.` : 'No sync file exported from this device yet.'}
         </p>
@@ -74,8 +67,6 @@ export function DataPage() {
         </div>
         {sync.panel}
       </section>
-
-      <NewCardsSetting />
 
       <section className="card stack">
         <h2>Question packs</h2>
@@ -168,34 +159,5 @@ function DeviceLabel() {
         {meta.deviceLabel ? 'Rename' : 'Name this device'}
       </button>
     </div>
-  );
-}
-
-/** FR-13: how many new flashcards a day (device-local). */
-function NewCardsSetting() {
-  const { progress, setNewCardsPerDay } = useApp();
-  const [draft, setDraft] = useState(String(progress.settings.newCardsPerDay));
-  const value = Number(draft);
-  const valid = draft.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= 500;
-  return (
-    <section className="card stack" data-testid="cards-settings">
-      <h2>Flashcards</h2>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) setNewCardsPerDay(value);
-        }}
-      >
-        <label className="row" style={{ gap: 8 }}>
-          <span>New cards per day</span>
-          <input className="text-input" style={{ width: 96 }} type="number" inputMode="numeric" min={0} max={500} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="New cards per day" />
-        </label>
-        <button type="submit" className="btn small" disabled={!valid || value === progress.settings.newCardsPerDay}>
-          Save limit
-        </button>
-      </form>
-      <p className="small muted">Due cards always come first; this caps how many new cards a session adds each day.</p>
-    </section>
   );
 }

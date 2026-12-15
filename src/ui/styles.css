@@ -372,3 +372,42 @@ html { -webkit-text-size-adjust: 100%; }
 /* Mock results: a score per exam section; the weakest one is tinted (and also labelled, not colour alone). */
 .section-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); }
 .section-row.weakest { background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--warn-ink); }
+
+/* Settings and shared controls (v3.1) */
+.settings { gap: 16px; }
+.group { display: flex; flex-direction: column; gap: 6px; }
+.group-title { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 6px; }
+.group-card { background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--card-shadow); border-radius: var(--radius-card); overflow: hidden; }
+.group-card > * + * { border-top: 1px solid var(--divider); }
+.group-card > input[hidden] { border: 0; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 2px 16px; background: none; border: 0; font: inherit; font-size: 15px; color: var(--text); text-align: left; text-decoration: none; }
+a.set-row:hover, button.set-row:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; cursor: pointer; }
+.set-block { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; font-size: 15px; }
+.chevron { color: var(--muted); }
+.segmented { display: grid; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--track); }
+.segmented > * { min-height: 44px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.segmented > [aria-checked='true'], .segmented > [aria-current='page'] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px var(--shadow); }
+.switch { flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; }
+.switch > span { position: relative; width: 52px; height: 30px; border-radius: 99px; background: var(--border-strong); }
+.switch > span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 99px; background: var(--surface); transition: transform 0.12s; }
+.switch[aria-checked='true'] > span { background: var(--accent); }
+.switch[aria-checked='true'] > span::after { transform: translateX(22px); background: var(--on-accent); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 44px; height: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-btn); background: var(--surface); color: var(--text); font-size: 20px; cursor: pointer; }
+.stepper button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.stepper output { min-width: 44px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.swatches { display: flex; flex-wrap: wrap; gap: 2px; }
+.swatch { width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.swatch > span { width: 30px; height: 30px; border-radius: 99px; }
+.swatch[aria-checked='true'] > span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-ink); }
+.swatch[data-c='green'] > span { background: var(--swatch-green); }
+.swatch[data-c='teal'] > span { background: var(--swatch-teal); }
+.swatch[data-c='blue'] > span { background: var(--swatch-blue); }
+.swatch[data-c='purple'] > span { background: var(--swatch-purple); }
+.swatch[data-c='yellow'] > span { background: var(--swatch-yellow); }
+.swatch[data-c='orange'] > span { background: var(--swatch-orange); }
+.swatch[data-c='red'] > span { background: var(--swatch-red); }
+.swatch[data-c='pink'] > span { background: var(--swatch-pink); }
+@media (max-width: 1023px) {
+  .settings .wide-only { display: none; }
+}

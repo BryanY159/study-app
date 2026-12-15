@@ -110,6 +110,8 @@ export interface AppActions {
   /** Undo the last rating: the review is removed (tombstoned) and the card's previous state restored. */
   undoRating: (u: CardUndo) => void;
   setNewCardsPerDay: (n: number) => void;
+  /** Change study settings (goals, new cards a day, mock timer). Per device. */
+  updateSettings: (patch: Partial<ProgressDoc['settings']>) => void;
   setDeviceLabel: (label: string) => void;
   /** Change how the app looks on this device (kept in the device-local meta store, never synced). */
   setAppearance: (patch: Partial<Appearance>) => void;
@@ -414,6 +416,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
         });
       },
       setNewCardsPerDay: (n) => updateProgress((p) => ({ ...p, settings: { ...p.settings, newCardsPerDay: Math.max(0, Math.min(500, Math.round(n))) } })),
+      updateSettings: (patch) => updateProgress((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
       setActivePack: (packId) => updateProgress((p) => ({ ...p, settings: { ...p.settings, activePackId: packId } })),
       setDeviceLabel: (label) => patchMeta({ deviceLabel: cleanLabel(label) || undefined }),
       setAppearance: (patch) => {

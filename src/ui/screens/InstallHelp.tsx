@@ -91,7 +91,6 @@ export function InstallHelp({ info }: { info?: PlatformInfo }) {
           ))}
         </div>
       </details>
-      <p className="small muted">Your answers stay on each device. To move them, use Export and Import sync file on the History &amp; data page.</p>
     </main>
   );
 }

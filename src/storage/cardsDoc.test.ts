@@ -43,7 +43,7 @@ describe('cards doc merge', () => {
     const incoming = doc({ reviews: [review('r1', '2026-11-17T10:00:00Z'), review('r2', '2026-11-17T11:00:00Z'), review('r3', '2026-11-17T11:01:00Z')] });
     const once = mergeCardsForSync(local, incoming);
     expect(mergeCardsForSync(once, incoming)).toEqual(once);
-    const base = makeSyncFile({ schemaVersion: 1, updatedAt: '', restoredAt: '', attempts: [], sessions: [], activeMock: null, settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 } }, emptyFlags(), { device: '' });
+    const base = makeSyncFile({ schemaVersion: 1, updatedAt: '', restoredAt: '', attempts: [], sessions: [], activeMock: null, settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true } }, emptyFlags(), { device: '' });
     expect(previewMerge({ ...base, cards: local }, { ...base, cards: incoming }).cardReviews).toBe(2);
     expect(previewMerge({ ...base, cards: once }, { ...base, cards: incoming }).cardReviews).toBe(0);
   });

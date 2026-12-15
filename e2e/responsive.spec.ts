@@ -10,7 +10,8 @@ const SCREENS: [string, string][] = [
   ['#/cards', 'Flashcards'],
   ['#/mock', 'Mock exam'],
   ['#/flags', 'Flagged questions'],
-  ['#/data', 'History & data'],
+  ['#/data', 'Data and sync'],
+  ['#/settings', 'Settings'],
   ['#/install', 'Install the app'],
 ];
 
@@ -38,15 +39,15 @@ test('navigation: a bottom tab bar on phone, the top nav otherwise', async ({ pa
     await page.getByTestId('tabbar').getByRole('button', { name: 'More' }).click();
     const sheet = page.getByRole('dialog', { name: 'More' });
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('link', { name: 'History & data' }).click();
-    await expect(page.getByRole('heading', { name: 'History & data' })).toBeVisible();
+    await sheet.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
     // The tab bar never covers content: the page has room at the bottom for it.
     const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
     expect(pad).toBeGreaterThanOrEqual(60);
   } else {
-    await page.locator('header nav').getByRole('link', { name: 'History & data' }).click();
-    await expect(page.getByRole('heading', { name: 'History & data' })).toBeVisible();
+    await page.locator('header nav').getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   }
 });
 

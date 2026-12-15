@@ -70,6 +70,17 @@
   --again-ink: #9a3412;
 
   --chip: #eef1f4;
+  /* The track behind a segmented control. */
+  --track: #e6eaee;
+  /* The accent presets as shown in Settings (the fill of each). */
+  --swatch-green: #2f7a57;
+  --swatch-teal: #0e5c66;
+  --swatch-blue: #1d4ed8;
+  --swatch-purple: #6d28d9;
+  --swatch-yellow: #eab308;
+  --swatch-orange: #c2410c;
+  --swatch-red: #b91c1c;
+  --swatch-pink: #be185d;
   /* Figures stay on white in both themes: pack images are drawn for a light page. */
   --figure-bg: #ffffff;
   --backdrop: rgba(22, 32, 42, 0.45);
@@ -145,6 +156,15 @@
   --again-ink: #f59e66;
 
   --chip: #25303b;
+  --track: #252d36;
+  --swatch-green: #5fc795;
+  --swatch-teal: #1cb6ca;
+  --swatch-blue: #819eee;
+  --swatch-purple: #b490eb;
+  --swatch-yellow: #eab308;
+  --swatch-orange: #f47a48;
+  --swatch-red: #ec7f7f;
+  --swatch-pink: #ee77a8;
   --figure-bg: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.6);
   --shadow: rgba(0, 0, 0, 0.5);

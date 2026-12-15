@@ -64,6 +64,11 @@ export const ProgressDocSchema = z.object({
     activePackId: z.string().nullable().default(null),
     /** Flashcards: new cards per day (device-local; FR-13). */
     newCardsPerDay: z.number().int().min(0).max(500).default(20),
+    /** Daily goal (v3.1; per device, like the rest of settings): card reviews and drills a day. */
+    dailyCardGoal: z.number().int().min(0).max(500).default(20),
+    dailyDrillGoal: z.number().int().min(0).max(20).default(1),
+    /** Mock exams: show the countdown (the time limit applies either way). */
+    showMockTimer: z.boolean().default(true),
   }),
 });
 
@@ -123,7 +128,7 @@ export const emptyProgress = (): ProgressDoc => ({
   attempts: [],
   sessions: [],
   activeMock: null,
-  settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 },
+  settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true },
 });
 
 export const emptyFlags = (): FlagsDoc => ({ schemaVersion: 3, updatedAt: '', restoredAt: '', flags: [], removed: [] });

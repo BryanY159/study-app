@@ -125,6 +125,10 @@ describe('design tokens', () => {
     expect(fills).toEqual({ green: '#2f7a57', teal: '#0e5c66', blue: '#1d4ed8', purple: '#6d28d9', yellow: '#eab308', orange: '#c2410c', red: '#b91c1c', pink: '#be185d' });
   });
 
+  it('the swatch shown in Settings is the fill that preset gives, in both themes', () => {
+    for (const theme of ['light', 'dark'] as const) for (const a of ACCENTS) expect(resolved(theme)[`swatch-${a}`], `${theme} ${a}`).toBe(resolved(theme, a).accent);
+  });
+
   it('every accent defines the same tokens, light and dark', () => {
     const keys = ['accent', 'accent-hover', 'accent-ink', 'accent-tint', 'on-accent'];
     for (const a of ACCENTS) {

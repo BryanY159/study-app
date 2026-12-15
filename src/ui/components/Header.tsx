@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../state/AppProvider';
+import { chipKind, CHIP_TEXT } from './SaveStatus';
+
+export { chipKind, type ChipKind } from './SaveStatus';
 import type { Route } from '../router';
 import { useBreakpoint } from '../useBreakpoint';
 
@@ -33,8 +36,8 @@ export function Header({ route }: { route: Route }) {
             <a href="#/flags" className={route.path === '/flags' ? 'active' : ''}>
               Flagged ({flags.flags.length})
             </a>
-            <a href="#/data" className={route.path === '/data' ? 'active' : ''}>
-              History &amp; data
+            <a href="#/settings" className={route.path.startsWith('/settings') || route.path === '/data' ? 'active' : ''}>
+              Settings
             </a>
           </nav>
         )}
@@ -59,12 +62,12 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-/** Phone only: Home · Cards · Drill · Mock · More (Flagged, History & data, Install help). */
+/** Phone only: Home · Cards · Drill · Mock · More (Flagged, Settings, Install help). */
 export function TabBar({ route }: { route: Route }) {
   const { flags } = useApp();
   const [more, setMore] = useState(false);
   const p = route.path;
-  const inMore = p === '/flags' || p === '/data' || p === '/install';
+  const inMore = p === '/flags' || p === '/data' || p === '/install' || p.startsWith('/settings');
   useEffect(() => {
     document.body.classList.add('has-tabbar');
     return () => document.body.classList.remove('has-tabbar');
@@ -108,7 +111,7 @@ function MoreSheet({ flagCount, onClose }: { flagCount: number; onClose: () => v
         <a ref={first} href="#/flags">
           Flagged <span className="muted">{flagCount}</span>
         </a>
-        <a href="#/data">History &amp; data</a>
+        <a href="#/settings">Settings</a>
         <a href="#/install">Install help</a>
         <button type="button" className="btn" style={{ marginTop: 8 }} onClick={onClose}>
           Close
@@ -117,22 +120,6 @@ function MoreSheet({ flagCount, onClose }: { flagCount: number; onClose: () => v
     </div>
   );
 }
-
-export type ChipKind = 'saved' | 'saving' | 'failed' | 'newer';
-
-/** Which save state to show, from the last write. */
-export function chipKind(a: Pick<ReturnType<typeof useApp>, 'saveStatus' | 'newerVersionData'>): ChipKind {
-  if (a.saveStatus === 'error') return 'failed';
-  if (a.newerVersionData) return 'newer';
-  return a.saveStatus === 'saving' ? 'saving' : 'saved';
-}
-
-const CHIP_TEXT: Record<ChipKind, string> = {
-  saved: 'Saved on this device',
-  saving: 'Saving…',
-  failed: 'Save failed — export a sync file',
-  newer: 'Some data is from a newer version — reload',
-};
 
 function SaveStatusChip() {
   const app = useApp();
