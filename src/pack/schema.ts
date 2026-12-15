@@ -45,7 +45,15 @@ export const SourceSchema = z.object({
   locator: nonEmpty,
 });
 
-export const FLAG_REASONS = ['answer-wrong', 'explanation-wrong', 'unclear', 'typo', 'office-hours', 'other'] as const;
+export const FLAG_REASONS = ['answer-wrong', 'explanation-wrong', 'unclear', 'typo', 'follow-up', 'other'] as const;
+
+/**
+ * A flag reason as read from a pack or saved data. "office-hours" (before v3.0) is read as
+ * "follow-up", so older packs, saved flags, sync files and backups need no rewriting.
+ */
+export const FlagReasonSchema = z
+  .enum([...FLAG_REASONS, 'office-hours'])
+  .transform((r): (typeof FLAG_REASONS)[number] => (r === 'office-hours' ? 'follow-up' : r));
 
 // ---- Levels and origins (v3.0): declared by the pack ------------------------
 
@@ -108,7 +116,7 @@ export const originsOf = (pack: {
 
 /** A known doubt shipped with the question (status "unconfirmed"), e.g. sources disagree. */
 export const PreflagSchema = z.object({
-  reason: z.enum(FLAG_REASONS),
+  reason: FlagReasonSchema,
   note: nonEmpty,
 });
 

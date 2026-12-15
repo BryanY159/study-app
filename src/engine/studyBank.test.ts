@@ -88,33 +88,33 @@ describe('study bank drill filter and progress', () => {
   });
 });
 
-describe('"Ask at office hours" flag reason', () => {
+describe('"Follow up later" flag reason', () => {
   const base: Flag = {
     id: 'f', packId: 'test-pack', packVersion: 1, itemType: 'question', questionId: 'q-alpha-0001', reason: 'answer-wrong',
     comment: '', mode: 'drill', source: 'user', createdAt: '2026-11-05T10:00:00.000Z', updatedAt: '',
   };
   const flags: Flag[] = [
     { ...base, id: 'f1' },
-    { ...base, id: 'f2', questionId: 'q-alpha-0002', reason: 'office-hours', comment: 'Why not C?' },
-    { ...base, id: 'f3', questionId: 'q-beta-0001', reason: 'office-hours' },
+    { ...base, id: 'f2', questionId: 'q-alpha-0002', reason: 'follow-up', comment: 'Why not C?' },
+    { ...base, id: 'f3', questionId: 'q-beta-0001', reason: 'follow-up' },
   ];
 
   it('has a label', () => {
-    expect(REASON_LABEL['office-hours']).toBe('Ask at office hours');
+    expect(REASON_LABEL['follow-up']).toBe('Follow up later');
   });
 
   it('filterFlagsByReason keeps only that reason, or everything without one', () => {
-    expect(filterFlagsByReason(flags, 'office-hours').map((f) => f.id)).toEqual(['f2', 'f3']);
+    expect(filterFlagsByReason(flags, 'follow-up').map((f) => f.id)).toEqual(['f2', 'f3']);
     expect(filterFlagsByReason(flags).map((f) => f.id)).toEqual(['f1', 'f2', 'f3']);
     expect(filterFlagsByReason(flags, 'typo')).toEqual([]);
   });
 
   it('the exports of the filtered list hold only those flags', () => {
-    const only = filterFlagsByReason(flags, 'office-hours');
+    const only = filterFlagsByReason(flags, 'follow-up');
     const json = JSON.parse(flagsToJson(only, [pack]));
     expect(json.flags.map((f: { id: string }) => f.id)).toEqual(['f2', 'f3']);
     const md = flagsToMarkdown(only, [pack]);
-    expect(md).toContain('q-alpha-0002 — Ask at office hours');
+    expect(md).toContain('q-alpha-0002 — Follow up later');
     expect(md).not.toContain('Answer wrong');
   });
 });

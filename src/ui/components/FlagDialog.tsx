@@ -6,7 +6,7 @@ const REASON_TEXT: Record<FlagReason, string> = {
   'explanation-wrong': 'The explanation seems wrong',
   unclear: 'The question is unclear',
   typo: 'Typo',
-  'office-hours': 'Ask at office hours',
+  'follow-up': 'Follow up later',
   other: 'Other',
 };
 
@@ -71,7 +71,7 @@ export function FlagDialog({ item, initial, onSave, onClose }: Props) {
         </fieldset>
         <label className="stack" style={{ gap: 6 }}>
           <span>Note (optional)</span>
-          <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What did you expect, or what does the lecture say?" />
+          <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What did you expect, or what does your source say?" />
         </label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn" onClick={onClose}>

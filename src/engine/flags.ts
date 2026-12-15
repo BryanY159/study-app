@@ -7,7 +7,7 @@ export const REASON_LABEL: Record<FlagReason, string> = {
   'explanation-wrong': 'Explanation wrong',
   unclear: 'Unclear',
   typo: 'Typo',
-  'office-hours': 'Ask at office hours',
+  'follow-up': 'Follow up later',
   other: 'Other',
 };
 
@@ -87,7 +87,7 @@ export function prunePreflags(flags: readonly Flag[], packs: readonly Pack[]): F
   return kept.length === flags.length ? null : kept;
 }
 
-/** Keep only flags with this reason (all of them when no reason is given). Used to export e.g. just "Ask at office hours". */
+/** Keep only flags with this reason (all of them when no reason is given). Used to export e.g. just "Follow up later". */
 export function filterFlagsByReason(flags: readonly Flag[], reason?: FlagReason): Flag[] {
   return reason ? flags.filter((f) => f.reason === reason) : [...flags];
 }

@@ -39,7 +39,7 @@ export function Stem({ q, ix }: { q: Question; ix: PackIndex }) {
     <>
       {q.status === 'unconfirmed' && q.preflag && (
         <div className="banner warn" role="note" data-testid="unconfirmed">
-          <strong>Unconfirmed — check with your notes or instructor.</strong> {q.preflag.note}
+          <strong>Unconfirmed — check your notes or source.</strong> {q.preflag.note}
         </div>
       )}
       {scenario && (

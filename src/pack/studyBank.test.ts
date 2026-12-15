@@ -89,8 +89,8 @@ describe('sections by origin', () => {
   });
 });
 
-describe('office-hours flag reason', () => {
+describe('follow-up flag reason', () => {
   it('is a valid reason', () => {
-    expect(FLAG_REASONS).toContain('office-hours');
+    expect(FLAG_REASONS).toContain('follow-up');
   });
 });

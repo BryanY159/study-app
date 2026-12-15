@@ -28,7 +28,7 @@ export function Welcome() {
     <main className="page narrow" data-testid="welcome">
       <div className="stack">
         <h1>Welcome to Study</h1>
-        <p className="muted">The app doesn’t contain any course material. You add it by importing a pack file, and it stays on this device.</p>
+        <p className="muted">The app doesn’t contain any study material. You add it by importing a pack file, and it stays on this device.</p>
       </div>
       <ol className="welcome-steps">
         {!installed && (

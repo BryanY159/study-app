@@ -54,15 +54,15 @@ describe('cards doc merge', () => {
   });
 });
 
-describe('flags doc v1 → v2 (card flags)', () => {
-  it('a v1 flags doc is read as v2 with every flag a question flag', () => {
+describe('flags doc v1 → current (card flags)', () => {
+  it('a v1 flags doc is read as the current version with every flag a question flag', () => {
     const v1 = { schemaVersion: 1, flags: [{ id: 'f1', packId: 'test-pack', packVersion: 1, questionId: 'q-a-0001', reason: 'typo', comment: 'x', mode: 'drill', createdAt: 't' }] };
     const r = FlagsDocSchema.parse(v1);
-    expect(r.schemaVersion).toBe(2);
+    expect(r.schemaVersion).toBe(3);
     expect(r.flags[0]).toMatchObject({ itemType: 'question', questionId: 'q-a-0001', comment: 'x' });
   });
 
-  it('flags are written as v2, which v1.5 (anything above v1 is newer) leaves untouched instead of stripping itemType', () => {
+  it('flags are written above v1, which v1.5 (anything above v1 is newer) leaves untouched instead of stripping itemType', () => {
     // v1.5's rule: any schemaVersion above 1 is "newer" and left untouched.
     const v15Refuses = (raw: { schemaVersion: number }) => raw.schemaVersion > 1;
     expect(v15Refuses(emptyFlags())).toBe(true);
@@ -76,13 +76,13 @@ describe('sync file format 2 (v1.5) → 3', () => {
     expect(JSON.parse(text)).toEqual(makeV15Sync());
   });
 
-  it('a v1.5 sync file imports: upgraded to format 3 with empty card progress and flags v2', () => {
+  it('a v1.5 sync file imports: upgraded to format 3 with empty card progress and flags upgraded', () => {
     const r = parseSyncFile(text);
     if (!r.ok) throw new Error(r.error);
     expect(r.upgradedFrom).toBe(2);
     expect(r.file).toMatchObject({ formatVersion: 3, device: 'Laptop', appVersion: '1.5.0' });
     expect(r.file.cards).toEqual(emptyCards());
-    expect(r.file.flags.schemaVersion).toBe(2);
+    expect(r.file.flags.schemaVersion).toBe(3);
     expect(r.file.progress.attempts).toHaveLength(9);
     expect(r.file.progress.settings.newCardsPerDay).toBe(20); // default filled in
   });
