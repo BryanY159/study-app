@@ -6,6 +6,9 @@ test('choosing an app icon swaps the three links, loads them, and survives a rel
   // With no pack the Welcome screen covers Home only; settings pages still open.
   await expect(page.getByTestId('icon-picker')).toBeVisible();
   await page.getByRole('radio', { name: 'Purple' }).click();
+  // Nothing saved on this device, so the steps come straight away.
+  await expect(page.getByTestId('readd-steps')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
   await waitForSaved(page, 'meta', 'appearance', "v?.icon === 'purple'");
   await page.reload();
   const href = (sel: string) => page.locator(sel).getAttribute('href');

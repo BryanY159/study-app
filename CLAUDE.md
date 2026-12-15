@@ -68,7 +68,7 @@ dependency, and don't add a `prepare` script.
 
 ## UI rules (v3.1.0 on)
 - No helper or explanation text in the UI: labels, data and actions only. The one exception is the single
-  "re-add to Home Screen" line on the App icon page.
+  backup-and-re-add line and steps for a new app icon (re-adding can delete data).
 - Every color, radius and shadow goes through tokens in `src/ui/tokens.css`. Accents are `[data-accent]` blocks,
   and `tokens.test.ts` proves AA contrast for all 8 in both themes.
 - Appearance settings are device-local (`meta`, never synced); study settings live in `progress.settings`.

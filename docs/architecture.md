@@ -245,6 +245,9 @@ into `dist/` as is.
 
 ## PWA (installable, offline)
 
+- **Changing the app icon** needs a re-add, and on iOS removing a Home Screen app can delete its
+  data (packs included). The App icon page saves a sync file before switching; Welcome imports it,
+  replacing the whole (empty) state so settings come back too.
 - **Manifest** (`src/pwa/manifest.ts`, injected by `vite-plugin-pwa`):
   standalone, with icons rendered from `public/icons/app-icon.svg` by
   `scripts/make-icons.ts`, in one set per icon choice (`scripts/icon-variants.ts`); each choice
@@ -260,7 +263,8 @@ into `dist/` as is.
     by itself;
   - the banner shows only on Home, never during a drill, mock exam or card
     session; "Later" hides it until the next start;
-  - an open app checks for a new version hourly;
+  - an open app checks for a new version hourly, and each time it comes back to the screen or
+    back online (an installed app is usually resumed, not reloaded);
   - `register.ts` is imported only by `main.tsx`, so unit tests use a fake
     `UpdateSource`.
 

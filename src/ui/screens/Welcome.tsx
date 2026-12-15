@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { browserPlatform } from '../../pwa/platform';
 import { iconPath } from '../../pwa/appIcon';
 import { useApp } from '../../state/AppProvider';
+import { hasStudyData, parseSyncFile } from '../../storage/syncFile';
+import { useSyncImport } from '../components/SyncImport';
 import { navigate } from '../router';
 
 /**
@@ -10,7 +12,31 @@ import { navigate } from '../router';
  * Also shown on any screen that needs a pack while none is loaded.
  */
 export function Welcome() {
-  const { importPack, appearance } = useApp();
+  const { importPack, appearance, progress, flags, cards, restoreBackup } = useApp();
+  const syncInput = useRef<HTMLInputElement>(null);
+  const [restored, setRestored] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const done = { kind: 'ok', text: 'Sync file restored' } as const;
+  const sync = useSyncImport((r) => {
+    if (r.ok) setRestored(done);
+    else setRestored('error' in r ? { kind: 'error', text: r.error } : null);
+  });
+
+  // On an empty device there is nothing to merge or to lose: take the whole file, settings included.
+  // Otherwise the usual Merge / Replace choice is shown.
+  const onSyncFile = async (file: File | undefined) => {
+    if (!file) return;
+    setRestored(null);
+    const text = await file.text();
+    if (syncInput.current) syncInput.current.value = '';
+    const parsed = parseSyncFile(text);
+    if (hasStudyData({ progress, flags, cards }) || !parsed.ok) return void sync.pick(file);
+    try {
+      await restoreBackup(parsed.file);
+      setRestored(done);
+    } catch {
+      setRestored({ kind: 'error', text: 'The file could not be saved on this device. Keep it and try again.' });
+    }
+  };
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const { platform, installed } = useMemo(browserPlatform, []);
@@ -53,9 +79,16 @@ export function Welcome() {
           )}
         </li>
       </ol>
-      <a className="link-action welcome-restore" href="#/data">
-        Restore from a sync file
-      </a>
+      <button type="button" className="link-action welcome-restore" onClick={() => syncInput.current?.click()}>
+        Import sync file
+      </button>
+      <input ref={syncInput} type="file" accept=".json,application/json" hidden data-testid="welcome-sync-input" onChange={(e) => onSyncFile(e.target.files?.[0])} />
+      {sync.panel}
+      {restored && (
+        <div className={`banner ${restored.kind}`} role="status" data-testid="welcome-restored">
+          {restored.text}
+        </div>
+      )}
     </main>
   );
 }
