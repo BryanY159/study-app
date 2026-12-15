@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react';
-import { sessionScore } from '../../engine/progress';
-import { SectionScoresLine } from '../components/SectionScoresLine';
 import { cleanLabel, MAX_LABEL } from '../../storage/syncFile';
 import { useApp } from '../../state/AppProvider';
 import { ExportButton } from '../components/SyncExport';
@@ -8,7 +6,7 @@ import { useSyncImport } from '../components/SyncImport';
 
 /** FR-7 history, FR-8 pack import, sync export/import (backup and moving between devices). */
 export function DataPage() {
-  const { packs, ix, progress, importPack, setActivePack, meta, persistence } = useApp();
+  const { packs, ix, importPack, setActivePack, meta, persistence } = useApp();
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const packInput = useRef<HTMLInputElement>(null);
   const syncInput = useRef<HTMLInputElement>(null);
@@ -35,8 +33,6 @@ export function DataPage() {
     await sync.pick(file);
     if (syncInput.current) syncInput.current.value = '';
   };
-
-  const sessions = [...progress.sessions].reverse().map((s) => ({ s, score: sessionScore(s, progress.attempts) }));
 
   return (
     <main className="page narrow">
@@ -95,25 +91,6 @@ export function DataPage() {
         </div>
       </section>
 
-      <section className="card stack">
-        <h2>Session history</h2>
-        {sessions.length === 0 && <p className="muted">No sessions yet.</p>}
-        {sessions.map(({ s, score }) => (
-          <div key={s.id} className="list-row">
-            <div>
-              <div style={{ fontWeight: 500 }}>{s.mode === 'mock' && s.endedAt ? <a href={`#/mock/results/${s.id}`}>{s.label}</a> : s.label}</div>
-              <div className="small muted">
-                {new Date(s.startedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                {!s.endedAt && ' · not finished'}
-              </div>
-              <SectionScoresLine session={s} />
-            </div>
-            <span style={{ fontWeight: 600 }}>
-              {score.correct}/{score.total}
-            </span>
-          </div>
-        ))}
-      </section>
     </main>
   );
 }

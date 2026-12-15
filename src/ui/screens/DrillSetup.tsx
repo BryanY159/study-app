@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { capitalized, featuredOrigins, resolveSource, shortLabelOf } from '../../engine/origins';
+import { capitalized, featuredOrigins, resolveSource, shortLabelOf, sourceParam } from '../../engine/origins';
 import { mulberry32, randomSeed } from '../../engine/rng';
+import { originStats } from '../../engine/progress';
 import { buildDrill, drillPool, type DrillFilter, type DrillSource } from '../../engine/select';
 import type { PackIndex } from '../../engine/packIndex';
 import { useApp } from '../../state/AppProvider';
@@ -90,6 +91,32 @@ export function DrillSetup({ route }: { route: Route }) {
               Choose topics. You'll see the answer and explanation after each question.
             </p>
           </div>
+          {featured.map((origin) => {
+            const { seen, total } = originStats(ix, attempts.filter((a) => a.packId === ix.pack.packId), origin.id);
+            if (!total) return null;
+            return (
+              <div key={origin.id} className="card spread" data-testid="bank-tile">
+                <div>
+                  <h2 style={{ marginBottom: 4 }}>{origin.label}</h2>
+                  <p data-testid="bank-progress">
+                    {seen} / {total} worked through
+                  </p>
+                </div>
+                <a
+                  className="btn"
+                  data-testid="drill-bank"
+                  href={`#/drill?source=${sourceParam(ix.pack, origin.id)}&filter=unseen`}
+                  onClick={() => {
+                    setSource(origin.id);
+                    setFilter('unseen');
+                    setTopics(new Set(ix.topic.keys()));
+                  }}
+                >
+                  Drill {shortLabelOf(origin)}
+                </a>
+              </div>
+            );
+          })}
           <TopicTree
             label="Topics"
             nodes={tree}

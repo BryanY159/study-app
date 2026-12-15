@@ -5,7 +5,7 @@ import { ACCENTS, type Accent } from '../appearance';
 import { Chevron, Group, Segmented, Stepper, Switch } from '../components/Controls';
 import { chipKind, CHIP_TEXT } from '../components/SaveStatus';
 import { ExportButton } from '../components/SyncExport';
-import { daysUntil } from './Dashboard';
+import { daysUntil } from '../dates';
 
 const ACCENT_NAMES: Record<Accent, string> = { green: 'Green', teal: 'Teal', blue: 'Blue', purple: 'Purple', yellow: 'Yellow', orange: 'Orange', red: 'Red', pink: 'Pink' };
 

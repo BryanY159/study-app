@@ -46,11 +46,12 @@ async function exportFile(page: Page, label?: string): Promise<string> {
   return (await download).path();
 }
 
-/** The session history on the Data page has n rows (retries; doesn't reload if already there). */
+/** The session history on the All progress page has n rows (retries; doesn't reload if already there). */
 async function expectHistory(page: Page, n: number) {
-  if (!page.url().endsWith('#/data')) await page.goto('/#/data');
+  await page.goto('/#/progress');
   const rows = page.locator('section', { has: page.getByRole('heading', { name: 'Session history' }) }).locator('.list-row');
   await expect(rows).toHaveCount(n);
+  await page.goto('/#/data');
 }
 
 test('export on one device → Merge on another: preview, merge, and importing again adds nothing', async ({ browser }) => {
@@ -75,6 +76,8 @@ test('export on one device → Merge on another: preview, merge, and importing a
   await b.page.getByTestId('sync-input').setInputFiles(file);
   await expect(b.page.getByTestId('merge-preview')).toContainText("nothing this device doesn't already have");
   await b.page.getByRole('button', { name: 'Merge' }).click();
+  // The app holds the screen until the merge is written; wait before leaving it.
+  await expect(b.page.getByTestId('data-message')).toContainText('Merged');
   await expectHistory(b.page, 2);
 
   // Survives a reload (it's in IndexedDB once the save lands).

@@ -52,9 +52,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('study bank on Home', () => {
+describe('study bank on Practice', () => {
   it('shows a tile with progress and a button to drill the bank only', async () => {
-    await open('#/', orrin);
+    await open('#/drill', orrin);
     const tile = await screen.findByTestId('bank-tile');
     expect(within(tile).getByTestId('bank-progress')).toHaveTextContent('0 / 2 worked through');
     expect(within(tile).getByTestId('drill-bank').getAttribute('href')).toBe('#/drill?source=bank&filter=unseen');
@@ -64,13 +64,13 @@ describe('study bank on Home', () => {
     const store = new MemoryDataStore();
     const attempts = [att(orrin, 's1', 'q-bank-0001', ['A'], true), att(orrin, 's1', 'q-bank-0001', ['B'], false), att(orrin, 's1', 'q-alpha-0001', ['A'], true)];
     await store.write('progress', { ...emptyProgress(), attempts });
-    await open('#/', orrin, store);
+    await open('#/drill', orrin, store);
     expect(await screen.findByTestId('bank-progress')).toHaveTextContent('1 / 2 worked through');
   });
 
   it('has no tile when the pack has no study-bank questions', async () => {
-    await open('#/', makePack({ alpha: 3 }));
-    await screen.findByText('Welcome back');
+    await open('#/drill', makePack({ alpha: 3 }));
+    await screen.findByRole('heading', { name: 'Set up a drill' });
     expect(screen.queryByTestId('bank-tile')).toBeNull();
   });
 });

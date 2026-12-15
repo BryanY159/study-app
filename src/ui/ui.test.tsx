@@ -72,7 +72,7 @@ describe('drill', () => {
       expect(p.sessions[0].endedAt).not.toBeNull();
       expect(p.attempts).toHaveLength(1);
     });
-    expect(await screen.findAllByTestId('session-row')).toHaveLength(1);
+    expect((await screen.findByTestId('last-session')).textContent).toContain('of 1 correct');
   });
 
   it('flags a question from the drill', async () => {

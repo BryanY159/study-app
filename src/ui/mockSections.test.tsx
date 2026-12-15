@@ -148,14 +148,14 @@ describe('storing section scores with the session', () => {
     expect('sectionScores' in done.sessions[0]).toBe(false);
   });
 
-  it('the session history on History & data shows the saved section scores', async () => {
+  it('the session history on All progress shows the saved section scores', async () => {
     const store = new MemoryDataStore();
     await store.write('progress', {
       ...emptyProgress(),
       sessions: [session('m1', IDS, { sectionScores: [{ name: 'First season', correct: 2, total: 3 }, { name: 'Ember moss', correct: 1, total: 3 }] })],
       attempts: IDS.map((id) => att('m1', id, false)),
     });
-    window.location.hash = '#/data';
+    window.location.hash = '#/progress';
     render(provider(store));
     expect(await screen.findByTestId('session-sections')).toHaveTextContent('First season 2/3 · Ember moss 1/3');
   });

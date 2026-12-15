@@ -1,232 +1,139 @@
-import { useMemo, useState } from 'react';
-import { featuredOrigins, shortLabelOf, sourceParam } from '../../engine/origins';
-import { originStats, missedIds, nodeStats, overallStats, recentSessions, topicStats, TOPIC_WINDOW, WEAKEST_DRILLED, WEAKEST_SHOWN, weakestTopics } from '../../engine/progress';
+import { useMemo } from 'react';
+import { dailyProgress, streak } from '../../engine/goals';
+import { level, WEAK_BELOW, weakSpots } from '../../engine/mastery';
+import { topicStats } from '../../engine/progress';
+import { lastRecap } from '../../engine/recap';
 import { useApp } from '../../state/AppProvider';
-import { CardsTile, useCardStats } from '../components/CardsTile';
-import { BackupReminder } from '../components/SyncExport';
+import { Legend, topicLabel } from '../components/Mastery';
 import { SetAsideWarning } from '../components/SetAsideWarning';
-import { SectionScoresLine } from '../components/SectionScoresLine';
-import { TopicTree } from '../components/TopicTree';
-import { buildTree, topicPath } from '../topicTree';
+import { BackupReminder } from '../components/SyncExport';
+import { daysUntil, formatWhen } from '../dates';
 import { useBreakpoint } from '../useBreakpoint';
-import { useExpanded } from '../useExpanded';
+import { useStartDrill } from '../useStartDrill';
 import { Welcome } from './Welcome';
 
-export function barClass(p: number): string {
-  return p < 60 ? 'low' : p < 75 ? 'mid' : '';
-}
-
-const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
-
-export function daysUntil(isoDate: string, now = new Date()): number {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  return dayNumber(new Date(y, m - 1, d)) - dayNumber(now);
-}
-
-export function formatWhen(iso: string, now = new Date()): string {
-  const d = new Date(iso);
-  const days = dayNumber(now) - dayNumber(d);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-export function Dashboard() {
-  const { ix, progress, flags } = useApp();
-  const phone = useBreakpoint() === 'phone';
-  const [showAllTopics, setShowAllTopics] = useState(false);
-  const cardStats = useCardStats();
-  const tree = useMemo(() => (ix ? buildTree(ix) : []), [ix]);
-  const expanded = useExpanded('home', ix?.pack.packId ?? '');
-  const stats = useMemo(() => {
-    if (!ix) return null;
-    const relevant = progress.attempts.filter((a) => a.packId === ix.pack.packId);
-    return {
-      overall: overallStats(ix, relevant),
-      topics: topicStats(ix, relevant),
-      attempts: relevant,
-      featured: featuredOrigins(ix.pack)
-        .map((origin) => ({ origin, ...originStats(ix, relevant, origin.id) }))
-        .filter((f) => f.total > 0),
-      missed: [...missedIds(relevant)].filter((id) => ix.question.has(id)).length,
-    };
-  }, [ix, progress.attempts]);
-
-  if (!ix || !stats) return <Welcome />;
-  const { pack } = ix;
-  const sessions = recentSessions({ ...progress, sessions: progress.sessions.filter((s) => s.packId === pack.packId) }, 5);
-  const attempted = stats.topics.filter((t) => t.total > 0);
-  const weakest = attempted.slice(0, WEAKEST_DRILLED).map((t) => t.topicId);
-  const shown = weakestTopics(stats.topics, showAllTopics);
-  const weakestHref = `#/drill?topics=${weakest.join(',')}`;
-  const weakestLabel = `Drill weakest ${weakest.length === 1 ? 'topic' : `${weakest.length} topics`}`;
-  const days = pack.examDate ? daysUntil(pack.examDate) : null;
-  const flagCount = flags.flags.filter((f) => f.packId === pack.packId).length;
-  const bp = pack.examBlueprint;
-
+function GoalBar({ label, done, goal }: { label: string; done: number; goal: number }) {
   return (
-    <main className="page">
-      <BackupReminder />
-      <SetAsideWarning />
-      <div className="spread">
-        <div>
-          <div className="eyebrow">
-            {pack.title} · {pack.modules.map((m) => m.name).join(', ')}
-          </div>
-          <h1 style={{ marginTop: 6, fontSize: 30 }}>Welcome back</h1>
-        </div>
-        {days !== null && days >= 0 && (
-          <div className="countdown">
-            {days === 0 ? 'Exam is today' : `Exam in ${days} day${days === 1 ? '' : 's'}`} ·{' '}
-            {new Date(pack.examDate + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-          </div>
-        )}
+    <div className="goal-row">
+      <span>{label}</span>
+      <div className="meter" role="progressbar" aria-label={`${label} today`} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(done, goal)}>
+        <div style={{ width: `${goal ? Math.min(100, (done / goal) * 100) : 100}%` }} />
       </div>
-
-      <CardsTile />
-
-      <div className="grid-3">
-        <a href="#/drill" className="action-card primary">
-          <span className="title">Start a drill</span>
-          <span className="sub">Pick topics · feedback after every question</span>
-        </a>
-        <a href="#/mock" className="action-card">
-          <span className="title">Take a mock exam</span>
-          <span className="sub">
-            {bp.questionCount} questions · {bp.timeLimitMinutes} minutes · feedback at the end
-          </span>
-        </a>
-        <div className="action-card">
-          <span className="title">Review missed &amp; flagged</span>
-          <span className="sub">
-            <a href="#/drill?filter=missed">{stats.missed} missed</a> · <a href="#/flags">{flagCount} flagged</a>
-          </span>
-        </div>
-      </div>
-      {phone && weakest.length > 0 && (
-        <div className="row" data-testid="weakest-chip-row">
-          <a className="btn small" href={weakestHref} data-testid="drill-weakest-chip">
-            {weakestLabel} →
-          </a>
-        </div>
-      )}
-
-      {stats.featured.map(({ origin, seen, total }) => (
-        <section key={origin.id} className="card spread" data-testid="bank-tile">
-          <div>
-            <h2 style={{ marginBottom: 4 }}>{origin.label}</h2>
-            <p data-testid="bank-progress">
-              {seen} / {total} worked through
-            </p>
-          </div>
-          <a className="btn primary" href={`#/drill?source=${sourceParam(pack, origin.id)}&filter=unseen`} data-testid="drill-bank">
-            Drill {shortLabelOf(origin)}
-          </a>
-        </section>
-      ))}
-
-      <div className="grid-main">
-        <section className="card" data-testid="topics">
-          {/* FR-17: the action sits in the section header, above the list, on every screen size. */}
-          <div className="spread" style={{ alignItems: 'center', marginBottom: 4 }}>
-            <h2>Weakest topics</h2>
-            {weakest.length > 0 && (
-              <a className="btn small primary" href={weakestHref} data-testid="drill-weakest">
-                {weakestLabel}
-              </a>
-            )}
-          </div>
-          <p className="small muted" style={{ marginBottom: 8 }}>
-            Accuracy over the last {TOPIC_WINDOW} answers per topic, weakest first
-          </p>
-          {attempted.length === 0 && <p className="muted">No answers yet. Start a drill to see your weak spots here.</p>}
-          {shown.map((t) => (
-            <div key={t.topicId} className="bar-row" data-testid="topic-row">
-              <div>
-                <div style={{ fontWeight: 500 }}>{t.name}</div>
-                <div className="small muted">
-                  {topicPath(ix, t.topicId).join(' › ')} · {t.total} answered
-                </div>
-              </div>
-              <div className="bar">
-                <div className={barClass(t.pct)} style={{ width: `${t.pct}%` }} />
-              </div>
-              <span className="pct">{t.pct}%</span>
-              {cardStats?.perTopic.get(t.topicId) && (
-                <span className="small muted topic-cards" data-testid="topic-cards">
-                  Cards {cardStats.perTopic.get(t.topicId)!.learned}/{cardStats.perTopic.get(t.topicId)!.total} learned
-                </span>
-              )}
-            </div>
-          ))}
-          {attempted.length > WEAKEST_SHOWN && (
-            <button type="button" className="btn small" style={{ marginTop: 8 }} aria-expanded={showAllTopics} onClick={() => setShowAllTopics((v) => !v)}>
-              {showAllTopics ? 'Show fewer' : `Show all topics (${attempted.length})`}
-            </button>
-          )}
-        </section>
-
-        <section className="card stack-lg">
-          <div>
-            <h2 style={{ marginBottom: 4 }}>Overall</h2>
-            <p data-testid="overall">
-              {stats.overall.total ? `${stats.overall.pct}% · ${stats.overall.correct} of ${stats.overall.seen} questions right on the latest try` : 'No answers yet'}
-            </p>
-          </div>
-          <div>
-            <h2 style={{ marginBottom: 4 }}>{ix.group.size ? 'By group and module' : 'By module'}</h2>
-            <TopicTree
-              stackTopicMeta
-              label="Progress by group, module and topic"
-              nodes={tree}
-              expanded={expanded}
-              meta={(n) => {
-                const st = nodeStats(ix, stats.attempts, n.topicIds);
-                return (
-                  <>
-                    {st.seen ? `${st.pct}% · ` : ''}
-                    {st.seen} of {st.available} seen
-                    {n.kind === 'topic' && cardStats?.perTopic.get(n.refId) && ` · cards ${cardStats.perTopic.get(n.refId)!.learned}/${cardStats.perTopic.get(n.refId)!.total}`}
-                  </>
-                );
-              }}
-            />
-          </div>
-          {phone ? (
-            <details className="collapse" data-testid="recent-sessions">
-              <summary>Show recent sessions</summary>
-              <RecentSessions sessions={sessions} />
-            </details>
-          ) : (
-            <div data-testid="recent-sessions">
-              <h2 style={{ marginBottom: 4 }}>Recent sessions</h2>
-              <RecentSessions sessions={sessions} />
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+      <span className="goal-count">
+        {done}/{goal}
+      </span>
+    </div>
   );
 }
 
-function RecentSessions({ sessions }: { sessions: ReturnType<typeof recentSessions> }) {
+export function Dashboard() {
+  const { ix, progress, cards, now } = useApp();
+  const wide = useBreakpoint() !== 'phone';
+  const start = useStartDrill();
+  const stats = useMemo(() => {
+    if (!ix) return null;
+    const attempts = progress.attempts.filter((a) => a.packId === ix.pack.packId);
+    return { topics: topicStats(ix, attempts), recap: lastRecap(ix, progress) };
+  }, [ix, progress]);
+
+  if (!ix || !stats) return <Welcome />;
+  const { pack } = ix;
+  const today = dailyProgress(progress, cards, now());
+  const days = streak(progress, cards, now());
+  const byTopic = new Map(stats.topics.map((t) => [t.topicId, t]));
+  const spots = weakSpots(stats.topics);
+  const { recap } = stats;
+  const exam = pack.examDate ? daysUntil(pack.examDate, now()) : null;
+  const when = recap ? formatWhen(recap.session.endedAt ?? recap.session.startedAt, now()) : '';
+
   return (
-    <>
-      {sessions.length === 0 && <p className="muted">None yet.</p>}
-      {sessions.map(({ session, score }) => (
-        <div key={session.id} className="list-row" data-testid="session-row">
-          <div className="stack" style={{ gap: 0 }}>
-            <span style={{ fontWeight: 500 }}>{session.mode === 'mock' ? <a href={`#/mock/results/${session.id}`}>{session.label}</a> : session.label}</span>
-            <span className="small muted">
-              {formatWhen(session.startedAt)} · {score.total} question{score.total === 1 ? '' : 's'}
-            </span>
-            <SectionScoresLine session={session} />
-          </div>
-          <span style={{ fontWeight: 600 }}>
-            {score.correct}/{score.total}
-          </span>
+    <main className="page home">
+      <h1 className="sr-only">Welcome back</h1>
+      <BackupReminder />
+      <SetAsideWarning />
+      <div className="home-grid">
+        <div className="home-col">
+          <section className="card" data-testid="goal">
+            <div className="card-head">
+              <h2>Today’s goal</h2>
+              <span className="streak" data-testid="streak">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" />
+                </svg>
+                {days}-day streak
+              </span>
+            </div>
+            <GoalBar label="Cards" done={today.cards} goal={progress.settings.dailyCardGoal} />
+            <GoalBar label="Drill" done={today.drills} goal={progress.settings.dailyDrillGoal} />
+            {exam !== null && exam >= 0 && <span className="small muted">{exam === 0 ? 'Exam is today' : `Exam in ${exam} day${exam === 1 ? '' : 's'}`}</span>}
+          </section>
+
+          {recap && (
+            <section className="card recap" data-testid="last-session">
+              <div>
+                <span className="small muted">Last session · {when === 'Today' || when === 'Yesterday' ? when.toLowerCase() : when}</span>
+                <p>
+                  <strong>
+                    {recap.correct} of {recap.total}
+                  </strong>{' '}
+                  correct{recap.topicName ? ` · missed ${recap.missed.length} on ${recap.topicName}` : ''}
+                </p>
+              </div>
+              {recap.missed.length > 0 && (
+                <button type="button" className="btn" onClick={() => start.questions(recap.missed, `Drill · retry ${recap.missed.length}`)}>
+                  Retry {recap.missed.length}
+                </button>
+              )}
+            </section>
+          )}
+
+          {spots.length > 0 && (
+            <section className="card rows" data-testid="topics">
+              <h2>Weak spots</h2>
+              {spots.map((t) => (
+                <button key={t.topicId} type="button" className="spot" data-testid="topic-row" onClick={() => start.topics([t.topicId])}>
+                  <span>{t.name}</span>
+                  <span className={t.pct < WEAK_BELOW ? 'spot-pct low' : 'spot-pct'}>{t.pct}%</span>
+                  <span className="muted" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              ))}
+            </section>
+          )}
         </div>
-      ))}
-    </>
+
+        <section className="card mastery" data-testid="mastery">
+          <div className="card-head">
+            <h2>Mastery map</h2>
+            <a href="#/progress">All progress ›</a>
+          </div>
+          {pack.modules.map((m) => (
+            <div key={m.id} className="mastery-row">
+              <span className="small muted">{m.name}</span>
+              <div className={wide ? 'mastery-topics chips' : 'mastery-topics'}>
+                {m.topics.map((t) => {
+                  const s = byTopic.get(t.id)!;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="topic-square"
+                      data-level={level(s)}
+                      aria-label={topicLabel(t.name, s)}
+                      title={topicLabel(t.name, s)}
+                      onClick={() => start.topics([t.id])}
+                    >
+                      {wide ? t.name : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <Legend />
+        </section>
+      </div>
+    </main>
   );
 }

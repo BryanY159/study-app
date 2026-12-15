@@ -31,7 +31,7 @@ test('mock results: a score per section, Drill this section, and the history lin
   await expect(page.getByRole('checkbox', { name: 'Second season', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'First season', exact: true })).not.toBeChecked();
 
-  // The scores are kept with the session: they show in History & data.
-  await page.goto('/#/data');
+  // The scores are kept with the session: they show on All progress.
+  await page.goto('/#/progress');
   await expect(page.getByTestId('session-sections').first()).toHaveText('First season 0/3 · Ember moss 0/3 · Study bank 0/2');
 });

@@ -36,9 +36,11 @@ test('importing a newer version of the pack replaces it and keeps progress', asy
   await expect(page.getByTestId('data-message')).toContainText('replacing v1');
   await page.reload();
   await expect(page.getByText('version 2')).toBeVisible();
+  await page.goto('/#/progress');
   await expect(page.getByText('Drill · ').first()).toBeVisible();
 
   // The older file is refused now.
+  await page.goto('/#/data');
   await page.getByTestId('pack-input').setInputFiles(SAMPLE_PACK);
   await expect(page.getByTestId('data-message')).toContainText('newer version of this pack');
 });

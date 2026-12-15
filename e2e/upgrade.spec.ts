@@ -43,11 +43,11 @@ async function seedDevice(page: Page) {
 }
 
 async function expectUpgraded(page: Page) {
-  await page.goto('/#/data');
+  await page.goto('/#/progress');
   const rows = page.locator('section', { has: page.getByRole('heading', { name: 'Session history' }) }).locator('.list-row');
   await expect(rows).toHaveCount(2);
 
-  await page.goto('/#/');
+  await page.goto('/#/drill');
   await expect(page.getByTestId('bank-tile')).toContainText("Instructor's study bank");
   await expect(page.getByTestId('bank-progress')).toContainText('1 / 2 worked through');
 

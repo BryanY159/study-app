@@ -42,10 +42,8 @@ export async function drillFlow(page: Page, url: string) {
   }
   await page.getByRole('button', { name: /End drill/ }).click();
 
-  const row = page.getByTestId('session-row').first();
-  await expect(row).toContainText('Drill · 1 topic');
-  await expect(row).toContainText('/3');
-  await expect(page.getByTestId('topic-row').filter({ hasText: 'Glowroot anatomy' })).toHaveCount(1);
+  await expect(page.getByTestId('last-session')).toContainText('of 3 correct');
+  await expect(page.getByTestId('mastery').getByRole('button', { name: /^Glowroot anatomy: \d+%/ })).toBeVisible();
 }
 
 /** Wait until a value saved by the app is in IndexedDB (saves land a few ms after the action). */

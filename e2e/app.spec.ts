@@ -68,8 +68,9 @@ test('sync export works and an answer survives a reload (IndexedDB)', async ({ p
   await offline(page);
   await drillFlow(page, APP);
   await page.reload();
-  await page.goto(APP + '#/data');
+  await page.goto(APP + '#/progress');
   await expect(page.getByText('Drill · 1 topic').first()).toBeVisible();
+  await page.goto(APP + '#/data');
   await page.getByRole('button', { name: 'Export sync file' }).click();
   await page.getByRole('textbox', { name: 'Device name' }).fill('Laptop');
   const download = page.waitForEvent('download');

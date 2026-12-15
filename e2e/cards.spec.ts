@@ -121,15 +121,6 @@ test('wrong drill answer → its related cards → session → summary → drill
   await expect(page.getByRole('heading', { level: 1, name: 'Set up a drill' })).toBeVisible();
 });
 
-test('Home: the cards tile starts a session', async ({ page }) => {
-  await importPack(page, '/');
-  await page.goto('/#/');
-  const tile = page.getByTestId('cards-tile');
-  await expect(tile).toContainText('+10 new');
-  await tile.getByRole('link', { name: 'Start cards' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Flashcards' })).toBeVisible();
-});
-
 test('a flagged-fixed card is studied like a verified one: in the deck, no Unconfirmed chip', async ({ page }) => {
   // In the Orrin sample pack one card is flagged-fixed and one is unconfirmed; ten cards in all.
   await importPack(page, '/');

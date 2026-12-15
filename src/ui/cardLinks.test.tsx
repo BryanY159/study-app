@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import fixture from '../../test/fixtures/sample-pack.json';
 import { assembleMock } from '../engine/mock';
@@ -9,9 +9,8 @@ import { parsePack } from '../pack/checks';
 import type { Pack } from '../pack/schema';
 import { AppProvider } from '../state/AppProvider';
 import { MemoryDataStore } from '../storage/DataStore';
-import { cardKey, emptyCards, type Attempt } from '../storage/docs';
+import type { Attempt } from '../storage/docs';
 import { App } from './App';
-import { minutesFor } from './components/CardsTile';
 
 const parsed = parsePack(structuredClone(fixture));
 if (!parsed.ok) throw new Error('fixture');
@@ -38,36 +37,6 @@ function renderAt(hash: string, store = new MemoryDataStore(), p: Pack = pack) {
   );
   return store;
 }
-
-describe('Home: cards tile and topic card progress', () => {
-  afterEach(cleanup);
-
-  it('shows cards due today (+ new), a time estimate and Start; topic rows show learned / total', async () => {
-    const store = new MemoryDataStore();
-    await store.write('cards', {
-      ...emptyCards(),
-      states: {
-        [cardKey('sample-orrin', 'c-alpha-0001')]: { box: 2, dueDate: '2026-11-16', lastReviewedAt: 'x', updatedAt: 'x' },
-        [cardKey('sample-orrin', 'c-alpha-0002')]: { box: 5, dueDate: '2026-11-30', lastReviewedAt: 'x', updatedAt: 'x' },
-      },
-    });
-    // One answer in the anatomy topic so it shows in the topic list.
-    await store.write('progress', { schemaVersion: 1, updatedAt: '', restoredAt: '', attempts: [{ id: 'a1', questionId: 'q-alpha-0001', packId: 'sample-orrin', sessionId: 's', mode: 'drill', chosen: ['B'], correct: false, at: '2026-11-17T09:00:00Z', ms: 1 }], sessions: [], activeMock: null, settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 } });
-    renderAt('#/', store);
-    const tile = await screen.findByTestId('cards-tile');
-    expect(within(tile).getByTestId('cards-due')).toHaveTextContent('1');
-    expect(tile).toHaveTextContent('+8 new');
-    expect(tile).toHaveTextContent(`About ${minutesFor(9)} minutes`);
-    expect(within(tile).getByRole('link', { name: 'Start cards' })).toHaveAttribute('href', '#/cards');
-    expect(screen.getByTestId('topic-cards')).toHaveTextContent('Cards 1/3 learned');
-  });
-
-  it('no tile for a pack without cards', async () => {
-    renderAt('#/', new MemoryDataStore(), noCards);
-    await screen.findByText('Welcome back');
-    expect(screen.queryByTestId('cards-tile')).toBeNull();
-  });
-});
 
 describe('drill: cards for a wrong answer', () => {
   afterEach(cleanup);

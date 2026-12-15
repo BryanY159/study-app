@@ -7,7 +7,7 @@ import { scoreSections, sectionTopicIds, weakestSectionIndex } from '../../engin
 import { useApp } from '../../state/AppProvider';
 import { KeyIdea, OptionFeedback, QuestionMeta, Stem } from '../components/QuestionView';
 import { useFlag } from '../components/useFlag';
-import { barClass } from './Dashboard';
+import { barClass } from '../barClass';
 import { formatClock } from './Mock';
 import { Welcome } from './Welcome';
 
