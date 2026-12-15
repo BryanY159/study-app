@@ -260,7 +260,8 @@ into `dist/` as is.
     by itself;
   - the banner shows only on Home, never during a drill, mock exam or card
     session; "Later" hides it until the next start;
-  - an open app checks for a new version hourly;
+  - an open app checks for a new version hourly, and each time it comes back to the screen or
+    back online (an installed app is usually resumed, not reloaded);
   - `register.ts` is imported only by `main.tsx`, so unit tests use a fake
     `UpdateSource`.
 

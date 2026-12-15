@@ -350,3 +350,5 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 ## v3.1.1
 
 Pack display names (`meta.packNames`, device-only), two-line pack names in the sidebar and switcher, a mastery map of squares with tooltips and foldable modules, and no zero-day streak. Existing test changed: `home.test.tsx` (the streak is now hidden at 0).
+
+Update check (before the v3.1.1 tag): an installed app that was resumed rather than reopened never looked for a new version. It now checks on return to the screen and on reconnect.

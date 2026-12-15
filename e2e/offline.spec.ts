@@ -24,7 +24,7 @@ async function serveCopy(): Promise<{ url: string; dir: string; server: Server }
     if (!file.startsWith(dir)) return void res.writeHead(403).end();
     try {
       const body = readFileSync(file);
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(body);
     } catch {
       res.writeHead(404).end();
     }
@@ -49,6 +49,15 @@ async function swControls(page: Page) {
   await page.reload(); // the first install controls the page from the next load on
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
+
+/** "The person leaves the app and comes back to it", without a reload. */
+const resume = (page: Page) =>
+  page.evaluate(() => {
+    for (const v of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
 
 const hasWaiting = (page: Page) => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
 
@@ -101,6 +110,27 @@ test('a new version waits during a drill, shows on Home, and Reload switches to 
     await expect(page.getByText('Welcome back')).toBeVisible();
     await expect(page.getByTestId('update-banner')).toHaveCount(0);
     await expect.poll(() => hasWaiting(page)).toBe(false);
+  } finally {
+    s.server.close();
+  }
+});
+
+test('an app that was left open finds a new version when it comes back to the screen', async ({ page }) => {
+  const s = await serveCopy();
+  try {
+    await importSample(page, s.url);
+    await swControls(page);
+    // The browser makes its own check some seconds after a page load. Let that pass first, or it
+    // would find the new version and the test would prove nothing.
+    await page.waitForTimeout(15_000);
+
+    const swFile = path.join(s.dir, 'sw.js');
+    writeFileSync(swFile, readFileSync(swFile, 'utf8') + '\n// next version\n');
+    await page.waitForTimeout(2_000);
+    expect(await hasWaiting(page)).toBe(false);
+
+    await resume(page);
+    await expect(page.getByTestId('update-banner')).toBeVisible();
   } finally {
     s.server.close();
   }
