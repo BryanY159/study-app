@@ -537,3 +537,22 @@ body.has-tabbar .pinned { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bot
   .dialog-backdrop.sheet-like { align-items: flex-end; padding: 0; }
   .dialog-backdrop.sheet-like > .dialog { width: 100%; max-width: none; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }
+
+/* Cards (v3.1): due card, filter chips, boxes; flashcard with grading bar and undo pill */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.filter-chip[aria-pressed='true'] { border-color: var(--accent-ink); background: var(--accent-tint); color: var(--accent-ink); font-weight: 600; }
+[data-testid='boxes'] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: end; text-align: center; }
+[data-testid='boxes'] .box-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+[data-testid='boxes'] .box-bar { width: 100%; }
+.study-all { align-self: center; }
+.study-all:disabled { opacity: 0.55; cursor: default; }
+.answer-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.flashcard.flipped .card-front-text { font-size: 15px; color: var(--text-2); }
+.card-actions { position: sticky; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); background: var(--bg); }
+.rate-again { background: var(--again-bg); border-color: var(--again-line); color: var(--again-ink); }
+.rate-again .muted { color: var(--again-ink); }
+kbd { margin-left: 8px; padding: 1px 6px; border: 1px solid currentColor; border-radius: var(--radius-xs); font: inherit; font-size: 11px; opacity: 0.8; }
+.key-row { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.undo-pill { align-self: center; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; }
+.undo-pill button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

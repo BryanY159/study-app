@@ -6,7 +6,6 @@ import { expandTree, importPack } from './flows';
 
 const SCREENS = [
   ['drill setup', '/#/drill'],
-  ['card setup', '/#/cards'],
 ] as const;
 
 async function noHorizontalScroll(page: Page) {
@@ -61,18 +60,6 @@ test('unticking a topic makes its module and group partly selected, and the dril
   await expect(page.getByTestId('drill-position')).toContainText(`Question 1 of ${count}`);
 });
 
-test('card setup shows due and new at every level and cascades the selection', async ({ page }) => {
-  await page.goto('/#/cards');
-  await expect(page.getByTestId('tree-group').first().locator('.tt-meta').first()).toContainText(/\d+ due · \d+ new/);
-  const start = page.getByTestId('start-cards');
-  const all = await start.textContent();
-  await page.getByRole('checkbox', { name: 'First season', exact: true }).uncheck();
-  await expect(start).not.toHaveText(all!);
-  await page.getByRole('button', { name: 'Expand all' }).click();
-  await expect(page.getByTestId('tree-topic').first()).toContainText(/learned/);
-  await page.getByRole('checkbox', { name: 'First season', exact: true }).check();
-  await expect(start).toHaveText(all!);
-});
 
 test('keyboard only: Enter opens a branch, Space ticks a checkbox', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard flow runs on desktop');

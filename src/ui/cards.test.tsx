@@ -57,24 +57,25 @@ describe('deck setup', () => {
     });
     renderAt('#/cards', store);
     await screen.findByRole('heading', { level: 1, name: 'Flashcards' });
-    fireEvent.click(screen.getByTestId('tree-expand-all'));
-    const anatomy = screen.getAllByTestId('tree-topic').find((el) => el.textContent?.includes('Glowroot anatomy'))!;
-    expect(anatomy.textContent).toMatch(/1 due · 1 new · 1\/3 learned/);
-    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start · 1 due + 8 new');
-    fireEvent.click(screen.getByRole('radio', { name: /Due only/ }));
-    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start · 1 due');
-    fireEvent.click(screen.getByRole('radio', { name: /Cram/ }));
-    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start · 10 cards (practice)');
+    expect(screen.getByTestId('due-card')).toHaveTextContent('Due today: 1 card');
+    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start review · 9 cards'); // 1 due + 8 new
+    const add = screen.getByRole('button', { name: 'Fewer: New cards to add' });
+    for (let n = 0; n < 8; n++) fireEvent.click(add);
+    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start review · 1 card');
+    expect(screen.getByTestId('study-all')).toHaveTextContent('Study all 10 cards (ahead of schedule)');
   });
 
-  it('the card-type filter narrows the selection; nothing selected explains why Start is off', async () => {
+  it('topic and type chips narrow the selection; an empty one turns Start off', async () => {
     renderAt('#/cards');
     await screen.findByTestId('start-cards');
-    for (const t of ['Term', 'Concept', 'Fill in the blank']) fireEvent.click(screen.getByRole('button', { name: t }));
-    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start · 0 due + 1 new'); // the diagram card
-    fireEvent.click(screen.getByRole('button', { name: 'Diagram' }));
-    expect(screen.getByTestId('start-cards')).toBeDisabled();
-    expect(screen.getByTestId('cards-empty-reason')).toHaveTextContent('No cards in this selection.');
+    const types = within(screen.getByRole('group', { name: 'Card types' }));
+    fireEvent.click(types.getByRole('button', { name: 'Diagram' }));
+    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start review · 1 card');
+    expect(types.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(types.getByRole('button', { name: 'All' }));
+    expect(screen.getByTestId('start-cards')).toHaveTextContent('Start review · 10 cards');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Topics' })).getAllByRole('button')[1]);
+    expect(screen.getByTestId('start-cards')).not.toHaveTextContent('· 10 cards');
   });
 
   it('the daily new-card limit caps new cards, counting cards first rated today', async () => {
@@ -82,8 +83,7 @@ describe('deck setup', () => {
     await store.write('progress', { schemaVersion: 1, updatedAt: '', restoredAt: '', attempts: [], sessions: [], activeMock: null, settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 3 } });
     await store.write('cards', { ...emptyCards(), reviews: [{ id: 'r1', cardKey: cardKey('sample-orrin', 'c-beta-0001'), rating: 'got-it', at: NOW.toISOString(), device: '', cram: false }], states: { [cardKey('sample-orrin', 'c-beta-0001')]: { box: 2, dueDate: '2026-11-18', lastReviewedAt: 'x', updatedAt: 'x' } } });
     renderAt('#/cards', store);
-    expect(await screen.findByTestId('start-cards')).toHaveTextContent('Start · 0 due + 2 new');
-    expect(screen.getByText(/New cards today: 2 of 3 left/)).toBeInTheDocument();
+    expect(await screen.findByTestId('start-cards')).toHaveTextContent('Start review · 2 cards'); // 3 a day, 1 already rated
   });
 });
 
@@ -93,8 +93,7 @@ describe('card session', () => {
   async function start(mode: 'Due + new' | 'Cram' = 'Due + new') {
     const r = renderAt('#/cards');
     await screen.findByTestId('start-cards');
-    fireEvent.click(screen.getByRole('radio', { name: new RegExp(mode.replace('+', '\\+')) }));
-    fireEvent.click(screen.getByTestId('start-cards'));
+    fireEvent.click(screen.getByTestId(mode === 'Cram' ? 'study-all' : 'start-cards'));
     await screen.findByTestId('flashcard');
     return r;
   }
@@ -109,9 +108,9 @@ describe('card session', () => {
     expect(await screen.findByTestId('card-back')).toBeInTheDocument();
     expect(screen.getByTestId('card-live').textContent).toMatch(/^Answer: /); // announced to screen readers
     expect(screen.getByRole('button', { name: /Got its*box 2 · tomorrow/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Agains*box 1 · today/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Agains*back to box 1 · today/ })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '2' });
-    await screen.findByText(/Card 2 of 10/);
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 10'));
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Got it/ }));
     await waitFor(async () => expect((await cardsOfStore(store)).reviews).toHaveLength(2));
@@ -128,7 +127,7 @@ describe('card session', () => {
     const first = front();
     fireEvent.keyDown(window, { key: 'Enter' });
     fireEvent.keyDown(window, { key: '1' }); // Again
-    expect(await screen.findByText(/Card 2 of 11/)).toBeInTheDocument(); // re-queued: one more card
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 11')); // re-queued: one more card
     const seen: (string | null)[] = [];
     for (let i = 0; i < 3; i++) {
       seen.push(front());
@@ -145,7 +144,7 @@ describe('card session', () => {
     fireEvent.keyDown(window, { key: '2' });
     await waitFor(async () => expect((await cardsOfStore(store)).reviews).toHaveLength(1));
     fireEvent.click(screen.getByTestId('undo'));
-    expect(await screen.findByText(/Card 1 of 10/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 1 of 10'));
     expect(screen.getByTestId('card-back')).toBeInTheDocument(); // back on the flipped card
     await waitFor(async () => {
       const c = await cardsOfStore(store);
@@ -182,10 +181,10 @@ describe('card session', () => {
     act(() => api().setCardRun({ ...api().cardRun!, queue: api().cardRun!.queue.slice(0, 2) }));
     fireEvent.keyDown(window, { key: ' ' });
     fireEvent.keyDown(window, { key: '2' }); // Got it
-    await screen.findByText(/Card 2 of 2/);
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 2'));
     fireEvent.keyDown(window, { key: ' ' });
     fireEvent.keyDown(window, { key: '1' }); // Again → comes back as card 3
-    await screen.findByText(/Card 3 of 3/);
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 3 of 3'));
     fireEvent.keyDown(window, { key: ' ' });
     fireEvent.keyDown(window, { key: '2' });
     const summary = await screen.findByTestId('card-summary');

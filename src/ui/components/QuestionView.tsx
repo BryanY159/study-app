@@ -167,9 +167,9 @@ export function KeyIdea({ q }: { q: Question }) {
   );
 }
 
-export function FlagButton({ onClick, flagged }: { onClick: () => void; flagged: boolean }) {
+export function FlagButton({ onClick, flagged, label = 'Flag this question' }: { onClick: () => void; flagged: boolean; label?: string }) {
   return (
-    <button type="button" className="btn small" onClick={onClick} aria-label="Flag this question">
+    <button type="button" className="btn small" onClick={onClick} aria-label={label}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill={flagged ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <path d="M4 22V4" />
         <path d="M4 4h12l-2 4 2 4H4" />

@@ -328,7 +328,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | M5 | Home and All progress | done |
 | M6 | Practice tab (setup) | |
 | M7 | Drill question, feedback, flag sheet | done |
-| M8 | Cards setup and flashcard | |
+| M8 | Cards setup and flashcard | done |
 | M9 | Mock in progress and results | |
 | M10 | Packs and Welcome | |
 | M11 | Shortcuts, audit, docs, version | |
@@ -342,3 +342,4 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 - M5 choices: the goal and streak count every pack on the device. "Retry N" and a topic tap start the drill directly. The exam countdown is kept as one line in the goal card (the brief does not list it).
 - M6: no existing test changed. The brief does not list the question count, "Questions from", "Which ones" or "Hide flagged" controls; they are kept below the topic list so nothing is lost. Every mock is now timed; the checkbox only hides the countdown.
 - M7: the numbered boxes, the key hints and the Previous button are gone (brief §1, §3); the chips are in a list behind the progress bar and the arrow keys still work. `drillNav`, `drill-layout` and `studyBank` tests follow; `ui` and `code.spec.ts` open "Why not …?" before checking a collapsed explanation; "Incorrect" became "Not quite — it's X" (`flows.ts`, `ui.test.tsx`); related-card link text changed (`cardLinks.test.tsx`).
+- M8: the card setup is a due card, filter chips and box bars (brief §3); "Due only" is the stepper at 0 and "Cram" is "Study all". The per-topic card tree went, so its tests did too (`setupTree`, `topic-tree.spec.ts`); `cards.test.tsx` and `cards.spec.ts` follow. "Fill in the blank" is now "Fill the blank". The brief's "Write it" type does not exist in the pack format, so no chip for it; "Diagram" keeps one.
