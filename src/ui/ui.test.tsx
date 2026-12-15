@@ -48,11 +48,12 @@ describe('drill', () => {
 
     fireEvent.keyDown(window, { key: 'c' });
     const fb = await screen.findByTestId('feedback');
-    // Only the chosen and the correct option explain themselves, until "Why not …?".
-    expect(fb.textContent).toContain('Why C');
-    expect(fb.textContent).not.toContain('Why D');
+    // Only the chosen and the correct option explain themselves, until "Why not …?". The question is
+    // drawn at random, so which option is correct varies from run to run.
+    const explained = () => [...fb.querySelectorAll('.option')].map((o) => o.querySelector('.why')?.textContent ?? null);
+    expect(explained()).toEqual(q.options.map((o) => (o.key === 'C' || o.correct ? `Why ${o.key}` : null)));
     fireEvent.click(screen.getByRole('button', { name: /^Why not/ }));
-    expect(fb.textContent).toContain('Why D');
+    expect(explained()).toEqual(q.options.map((o) => `Why ${o.key}`));
     expect(screen.getByRole('status').textContent).toMatch(q.options[2].correct ? /Correct/ : /Not quite/);
 
     await waitFor(async () => expect((await progressOf(store)).attempts).toHaveLength(1));
