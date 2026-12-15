@@ -498,3 +498,17 @@ a.set-row:hover, button.set-row:hover { background: var(--surface-hover); color:
 .module-info .meter { height: 6px; }
 .progress-topic { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 44px; min-height: 44px; border-top: 1px solid var(--divider); font-size: 14px; }
 .progress-topic strong { text-align: right; }
+
+/* Practice (v3.1): Drill | Mock exam, quick starts, pinned start button */
+.practice { display: flex; flex-direction: column; gap: 12px; }
+.quick-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quick-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 68px; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.quick-tile .small { color: var(--muted); }
+.quick-tile.weak strong { color: var(--progress-weak-ink); }
+.quick-tile:disabled { opacity: 0.55; cursor: default; }
+.pinned { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-direction: column; }
+body.has-tabbar .pinned { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); }
+.score-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.score-tiles .card { display: flex; flex-direction: column; gap: 4px; }
+.score-tiles a, .score-tiles span:last-child { font-size: 22px; font-weight: 700; }
+.score-tiles a { display: inline-flex; align-items: center; min-height: 44px; }

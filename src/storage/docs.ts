@@ -48,6 +48,8 @@ export const ActiveMockSchema = z.object({
   timeLimitMinutes: z.number().nullable(),
   current: z.number().int().nonnegative(),
   warnings: z.array(z.string()),
+  /** v3.1: the countdown is hidden (the time limit still applies). */
+  hideTimer: z.boolean().optional(),
 });
 
 export const ProgressDocSchema = z.object({

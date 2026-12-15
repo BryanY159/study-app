@@ -1,3 +1,5 @@
+import { PracticeSwitch } from '../components/PracticeSwitch';
+import { sessionScore } from '../../engine/progress';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { assembleMock } from '../../engine/mock';
 import { mulberry32, randomSeed } from '../../engine/rng';
@@ -75,7 +77,7 @@ export const discardMock = (p: ProgressDoc, now = new Date()): ProgressDoc =>
 
 export function MockStart() {
   const { ix, progress, flags, startSession, updateProgress } = useApp();
-  const [timed, setTimed] = useState(true);
+  const [showTimer, setShowTimer] = useState(progress.settings.showMockTimer);
   if (!ix) return <Welcome />;
   const bp = ix.pack.examBlueprint;
   const active = progress.activeMock;
@@ -85,24 +87,34 @@ export function MockStart() {
     const { questions, warnings } = assembleMock(ix, bp, mulberry32(randomSeed()), exclude);
     if (!questions.length) return;
     const questionIds = questions.map((q) => q.id);
-    const timeLimitMinutes = timed ? bp.timeLimitMinutes : null;
+    // Every mock is timed; the checkbox only decides whether the countdown is shown.
+    const timeLimitMinutes = bp.timeLimitMinutes;
     const sessionId = startSession({ mode: 'mock', packId: ix.pack.packId, label: 'Mock exam', questionIds, timeLimitMinutes });
     updateProgress((p) => ({
       ...p,
-      activeMock: { sessionId, packId: ix.pack.packId, questionIds, answers: {}, marked: [], startedAt: new Date().toISOString(), timeLimitMinutes, current: 0, warnings },
+      activeMock: { sessionId, packId: ix.pack.packId, questionIds, answers: {}, marked: [], startedAt: new Date().toISOString(), timeLimitMinutes, current: 0, warnings, hideTimer: !showTimer },
     }));
     navigate('/mock/run');
   };
 
+  const past = progress.sessions
+    .filter((s) => s.mode === 'mock' && s.packId === ix.pack.packId && s.endedAt)
+    .map((s) => ({ id: s.id, score: sessionScore(s, progress.attempts) }))
+    .filter((s) => s.score.total > 0);
+  const share = (s: { score: { correct: number; total: number } }) => s.score.correct / s.score.total;
+  const last = past.at(-1);
+  const best = past.reduce<typeof last>((b, s) => (!b || share(s) > share(b) ? s : b), undefined);
+
   return (
-    <main className="page narrow">
-      <h1>Mock exam</h1>
+    <main className="page narrow practice">
+      <h1 className="sr-only">Mock exam</h1>
+      <PracticeSwitch side="mock" />
       {active ? (
         <section className="card stack">
-          <h2>You have an exam in progress</h2>
+          <h2>Exam in progress</h2>
           <p className="muted">
             {Object.values(active.answers).filter(Boolean).length} of {active.questionIds.length} answered
-            {active.timeLimitMinutes !== null && ` · ${formatClock(remainingMs(active) ?? 0)} left`}
+            {active.timeLimitMinutes !== null && !active.hideTimer && ` · ${formatClock(remainingMs(active) ?? 0)} left`}
           </p>
           <div className="row">
             <a className="btn primary big" href="#/mock/run">
@@ -120,21 +132,42 @@ export function MockStart() {
           </div>
         </section>
       ) : (
-        <section className="card stack-lg">
-          <p>
-            {bp.questionCount} multiple-choice questions drawn from all modules (each module gets at least {Math.round(bp.minModuleShare * 100)}%). No
-            feedback until you submit. You can move between questions and mark them for review.
-          </p>
+        <>
+          <section className="card stack">
+            <h2>Mock exam</h2>
+            <p className="muted">
+              {bp.questionCount} questions · {bp.timeLimitMinutes} minutes
+            </p>
+            {bp.sections?.map((s) => (
+              <div key={s.name} className="list-row" data-testid="mock-section">
+                <span>{s.name}</span>
+                <span className="muted">{s.count}</span>
+              </div>
+            ))}
+          </section>
+          <div className="score-tiles">
+            {(
+              [
+                ['Last attempt', last],
+                ['Best', best],
+              ] as const
+            ).map(([label, s]) => (
+              <div key={label} className="card" data-testid={label === 'Best' ? 'mock-best' : 'mock-last'}>
+                <span className="small muted">{label}</span>
+                {s ? <a href={`#/mock/results/${s.id}`}>{Math.round(share(s) * 100)}%</a> : <span>—</span>}
+              </div>
+            ))}
+          </div>
           <label className="check">
-            <input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
-            {bp.timeLimitMinutes}-minute timer (unanswered questions count as wrong when time runs out)
+            <input type="checkbox" checked={showTimer} onChange={(e) => setShowTimer(e.target.checked)} />
+            Show the timer while I work
           </label>
-          <div className="row">
+          <div className="pinned">
             <button type="button" className="btn primary big" onClick={start}>
               Start mock exam
             </button>
           </div>
-        </section>
+        </>
       )}
     </main>
   );
@@ -251,7 +284,7 @@ export function MockRun() {
       Question {m.current + 1} of {m.questionIds.length}
     </span>
   );
-  const timer = left !== null && (
+  const timer = left !== null && !m.hideTimer && (
     <div className={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label="Time remaining" data-testid="timer">
       {formatClock(left)}
     </div>
