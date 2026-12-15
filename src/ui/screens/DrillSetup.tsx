@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import { capitalized, featuredOrigins, resolveSource, shortLabelOf } from '../../engine/origins';
+import { capitalized, featuredOrigins, resolveSource, shortLabelOf, sourceParam } from '../../engine/origins';
 import { mulberry32, randomSeed } from '../../engine/rng';
+import { originStats } from '../../engine/progress';
 import { buildDrill, drillPool, type DrillFilter, type DrillSource } from '../../engine/select';
 import type { PackIndex } from '../../engine/packIndex';
 import { useApp } from '../../state/AppProvider';
+import { PracticeSwitch } from '../components/PracticeSwitch';
+import { QuickStart } from '../components/QuickStart';
 import { TopicTree } from '../components/TopicTree';
 import { navigate, type Route } from '../router';
 import { ancestorsOf, buildTree, type TreeNode } from '../topicTree';
@@ -81,15 +84,44 @@ export function DrillSetup({ route }: { route: Route }) {
   const startText = [n, chosen ? shortLabelOf(chosen) : '', filterText || (chosen || filter === 'all' ? noun : '')].filter((x) => x !== '').join(' ');
 
   return (
-    <main className="page">
-      <div className="grid-aside">
-        <section className="stack-lg">
-          <div>
-            <h1>Set up a drill</h1>
-            <p className="muted" style={{ marginTop: 6 }}>
-              Choose topics. You'll see the answer and explanation after each question.
-            </p>
-          </div>
+    <main className="page narrow practice">
+      <h1 className="sr-only">Set up a drill</h1>
+      <PracticeSwitch side="drill" />
+      <QuickStart />
+          {featured.map((origin) => {
+            const { seen, total } = originStats(ix, attempts.filter((a) => a.packId === ix.pack.packId), origin.id);
+            if (!total) return null;
+            return (
+              <div key={origin.id} className="card spread" data-testid="bank-tile">
+                <div>
+                  <h2 style={{ marginBottom: 4 }}>{origin.label}</h2>
+                  <p data-testid="bank-progress">
+                    {seen} / {total} worked through
+                  </p>
+                </div>
+                <a
+                  className="btn"
+                  data-testid="drill-bank"
+                  href={`#/drill?source=${sourceParam(ix.pack, origin.id)}&filter=unseen`}
+                  onClick={() => {
+                    setSource(origin.id);
+                    setFilter('unseen');
+                    setTopics(new Set(ix.topic.keys()));
+                  }}
+                >
+                  Drill {shortLabelOf(origin)}
+                </a>
+              </div>
+            );
+          })}
+
+      <section className="card stack">
+        <div className="card-head">
+          <h2>Or choose topics</h2>
+          <button type="button" className="btn small" onClick={() => setTopics(new Set(ix.topic.keys()))}>
+            Select all
+          </button>
+        </div>
           <TopicTree
             label="Topics"
             nodes={tree}
@@ -97,9 +129,9 @@ export function DrillSetup({ route }: { route: Route }) {
             selection={{ selected: topics, onChange: setTopics }}
             meta={(n) => <span aria-label={`${countFor(n)} questions`}>{countFor(n)}</span>}
           />
-        </section>
+      </section>
 
-        <aside className="card stack-lg" style={{ position: 'sticky', top: 16 }}>
+      <section className="card stack-lg">
           <div className="stack" style={{ gap: 8 }}>
             <div style={{ fontWeight: 600 }}>Number of questions</div>
             <div className="row" style={{ gap: 8 }}>
@@ -147,13 +179,12 @@ export function DrillSetup({ route }: { route: Route }) {
             />
             Hide flagged questions
           </label>
-          <button type="button" className="btn primary big" disabled={n === 0} onClick={start}>
-            Start drill · {startText}
-          </button>
-          <p className="small muted">
-            {topics.size} topic{topics.size === 1 ? '' : 's'} selected · {available} question{available === 1 ? '' : 's'} available
-          </p>
-        </aside>
+      </section>
+
+      <div className="pinned">
+        <button type="button" className="btn primary big" disabled={n === 0} onClick={start}>
+          Start drill · {startText}
+        </button>
       </div>
     </main>
   );

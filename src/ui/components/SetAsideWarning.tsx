@@ -17,7 +17,6 @@ export function SetAsideWarning() {
           </button>
         </div>
       ))}
-      <div>If anything is missing, import a sync file or backup on the History &amp; data page.</div>
     </div>
   );
 }

@@ -79,24 +79,3 @@ describe('drill setup tree', () => {
     expect(screen.queryByRole('checkbox', { name: 'First season' })).not.toBeInTheDocument();
   });
 });
-
-describe('card deck setup tree', () => {
-  it('shows due / new at every level and learned on topics', async () => {
-    renderAt('#/cards');
-    await screen.findByRole('heading', { level: 1, name: 'Flashcards' });
-    expect(box('First season')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('tree-expand-all'));
-    const rows = screen.getAllByTestId('tree-topic');
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows[0].textContent).toMatch(/learned/);
-    expect(screen.getAllByTestId('tree-group')[0].querySelector('.tt-meta')?.textContent).toMatch(/\d+ due · \d+ new/);
-  });
-
-  it('only topics that have cards are listed, and group ticks cascade to the Start count', async () => {
-    renderAt('#/cards');
-    await screen.findByTestId('start-cards');
-    const before = screen.getByTestId('start-cards').textContent;
-    fireEvent.click(box('First season'));
-    expect(screen.getByTestId('start-cards').textContent).not.toBe(before);
-  });
-});

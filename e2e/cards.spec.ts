@@ -21,8 +21,7 @@ async function swipe(page: Page, dx: number) {
 async function startDeck(page: Page, mode = 'Due + new') {
   await importPack(page, '/');
   await page.goto('/#/cards');
-  await page.getByRole('radio', { name: new RegExp(mode.replace('+', '\\+')) }).check();
-  await page.getByTestId('start-cards').click();
+  await page.getByTestId(mode === 'Cram' ? 'study-all' : 'start-cards').click();
   await expect(page.getByTestId('flashcard')).toBeVisible();
 }
 
@@ -35,11 +34,10 @@ test('phone: tap to flip, swipe right = Got it, a swipe before flipping does not
   await expect(page.getByTestId('card-front')).toBeVisible();
   await page.getByTestId('flashcard').tap();
   await expect(page.getByTestId('card-back')).toBeVisible();
-  await expect(page.getByText('Or swipe: ← Again · Got it →')).toBeVisible();
   await swipe(page, 200);
   await expect(page.getByTestId('card-position')).toHaveText(/Card 2 of 10/);
   // Buttons work too, in the bottom bar.
-  const bar = page.getByTestId('bottom-bar');
+  const bar = page.getByTestId('card-actions');
   await bar.getByRole('button', { name: 'Show answer' }).tap();
   await bar.getByRole('button', { name: /^Again/ }).tap();
   await expect(page.getByTestId('card-position')).toHaveText(/Card 3 of 11/); // Again re-queues
@@ -69,7 +67,7 @@ test('tablet: the diagram card shows its image and labels, the asked-about one h
   test.skip(info.project.name !== 'tablet', 'tablet layout');
   await importPack(page, '/');
   await page.goto('/#/cards');
-  for (const t of ['Term', 'Concept', 'Fill in the blank']) await page.getByRole('button', { name: t }).click();
+  await page.getByRole('button', { name: 'Diagram' }).click();
   await page.getByTestId('start-cards').click();
   const card = page.getByTestId('flashcard');
   await expect(card.getByTestId('card-type')).toHaveText('Diagram');
@@ -93,7 +91,7 @@ test('every size: rate a card and finish via End session; reduced motion turns t
   await page.getByRole('button', { name: /^Got it/ }).click();
   await page.getByRole('button', { name: 'End session' }).click();
   await expect(page.getByTestId('card-summary')).toBeVisible();
-  await expect(page.getByText('Practice session: the schedule was not changed.')).toBeVisible();
+  await expect(page.getByText('Schedule unchanged')).toBeVisible();
   await context.close();
 });
 
@@ -108,7 +106,7 @@ test('wrong drill answer → its related cards → session → summary → drill
   const link = page.getByTestId('related-cards');
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page.getByText(/linked to a question/)).toBeVisible();
+  await expect(page.getByTestId('due-card')).toContainText('Related:');
   await page.getByTestId('start-cards').click();
   // Rate every card shown until the summary.
   for (let i = 0; i < 6 && !(await page.getByTestId('card-summary').isVisible()); i++) {
@@ -121,22 +119,12 @@ test('wrong drill answer → its related cards → session → summary → drill
   await expect(page.getByRole('heading', { level: 1, name: 'Set up a drill' })).toBeVisible();
 });
 
-test('Home: the cards tile starts a session', async ({ page }) => {
-  await importPack(page, '/');
-  await page.goto('/#/');
-  const tile = page.getByTestId('cards-tile');
-  await expect(tile).toContainText('+10 new');
-  await tile.getByRole('link', { name: 'Start cards' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Flashcards' })).toBeVisible();
-});
-
 test('a flagged-fixed card is studied like a verified one: in the deck, no Unconfirmed chip', async ({ page }) => {
   // In the Orrin sample pack one card is flagged-fixed and one is unconfirmed; ten cards in all.
   await importPack(page, '/');
   await page.goto('/#/cards');
-  await page.getByRole('radio', { name: /Cram/ }).check();
-  await expect(page.getByTestId('start-cards')).toContainText('10 cards');
-  await page.getByTestId('start-cards').click();
+  await expect(page.getByTestId('study-all')).toContainText('10 cards');
+  await page.getByTestId('study-all').click();
   let unconfirmed = 0;
   for (let i = 0; i < 10; i++) {
     unconfirmed += await page.getByText('Unconfirmed', { exact: true }).count();

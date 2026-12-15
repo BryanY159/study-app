@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useShortcuts } from '../useShortcuts';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCorrect } from '../../engine/scoring';
 import { newId, useApp } from '../../state/AppProvider';
 import { RelatedCardsLink } from '../components/CardsTile';
@@ -6,11 +7,10 @@ import { FlagButton, KeyIdea, OptionFeedback, OptionPicker, QuestionMeta, Stem }
 import { useFlag } from '../components/useFlag';
 import { arrowsActive, backToCurrent, chipStates, nextWhileViewing, prev, shownIndex, viewAt, type ChipState } from '../drillNav';
 import { navigate } from '../router';
-import { useBreakpoint } from '../useBreakpoint';
 
 /**
  * FR-2: one question at a time, feedback right after answering.
- * FR-16: a strip of numbered chips and Previous/Next to look back at earlier
+ * FR-16: the jump list (behind the progress bar) and the arrow keys look back at earlier
  * questions, read-only (never answered twice), then "Back to current question".
  */
 export function DrillRun() {
@@ -20,11 +20,11 @@ export function DrillRun() {
   const viewing = drill?.viewing != null;
   const qid = drill?.questionIds[at];
   const q = qid ? ix?.question.get(qid) : undefined;
-  const lastKey = q?.options.at(-1)?.key ?? 'D';
   const chosen = qid ? drill?.answers[qid] : undefined;
   const flag = useFlag(q, 'drill');
-  const phone = useBreakpoint() === 'phone';
-  const verdict = useRef<HTMLParagraphElement>(null);
+  const [jumping, setJumping] = useState(false);
+  const [whyNot, setWhyNot] = useState<string | null>(null);
+  const verdict = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
 
   // After answering the live question, bring the feedback into view (on a phone it starts below the options).
@@ -33,10 +33,13 @@ export function DrillRun() {
     if (liveChosen) verdict.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }, [liveChosen]);
 
-  // Keep the chip for the question on screen in view (the strip scrolls sideways on phones).
   useEffect(() => {
-    strip.current?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  }, [at]);
+    if (!jumping) return;
+    const onEscape = (e: KeyboardEvent) => e.key === 'Escape' && setJumping(false);
+    window.addEventListener('keydown', onEscape);
+    strip.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [jumping]);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -83,34 +86,30 @@ export function DrillRun() {
 
   const previous = useCallback(() => drill && setDrill(prev(drill)), [drill, setDrill]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (flag.isOpen || e.ctrlKey || e.metaKey || e.altKey || !q || !drill) return;
-      // Enter on a focused source link opens the link; it must not also move to the next question.
-      if (e.key === 'Enter' && e.target instanceof HTMLAnchorElement) return;
-      const k = e.key.toUpperCase();
-      const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
-      const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);
-      if (!viewing && !chosen && key && q.options.some((o) => o.key === key)) {
-        e.preventDefault();
-        answer(key);
-      } else if ((chosen || viewing) && e.key === 'Enter') {
-        e.preventDefault();
-        next();
-      } else if (arrowsActive(drill) && e.key === 'ArrowLeft') {
-        e.preventDefault();
-        previous();
-      } else if (arrowsActive(drill) && e.key === 'ArrowRight') {
-        e.preventDefault();
-        next();
-      } else if (k === 'F') {
-        e.preventDefault();
-        flag.open();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [q, drill, chosen, viewing, answer, next, previous, flag]);
+  useShortcuts((e) => {
+    if (flag.isOpen || jumping || !q || !drill) return;
+    // Enter on a focused source link opens the link; it must not also move to the next question.
+    if (e.key === 'Enter' && e.target instanceof HTMLAnchorElement) return;
+    const k = e.key.toUpperCase();
+    const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
+    const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);
+    if (!viewing && !chosen && key && q.options.some((o) => o.key === key)) {
+      e.preventDefault();
+      answer(key);
+    } else if ((chosen || viewing) && e.key === 'Enter') {
+      e.preventDefault();
+      next();
+    } else if (arrowsActive(drill) && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      previous();
+    } else if (arrowsActive(drill) && e.key === 'ArrowRight') {
+      e.preventDefault();
+      next();
+    } else if (k === 'F') {
+      e.preventDefault();
+      flag.open();
+    }
+  });
 
   if (!drill || !ix || !q) {
     return (
@@ -135,84 +134,82 @@ export function DrillRun() {
     const question = ix.question.get(id);
     return !!question && isCorrect(question, c);
   });
-  const nextLabel = viewing ? 'Next →' : drill.index + 1 >= total ? 'Finish drill' : 'Next question →';
-  const canPrev = at > 0;
+  const nextLabel = viewing ? 'Next →' : drill.index + 1 >= total ? 'Finish drill' : 'Next question';
+  const correctKeys = q.options.filter((o) => o.correct).map((o) => o.key);
+  const faded = chosen ? q.options.filter((o) => !o.correct && !chosen.includes(o.key)).map((o) => o.key) : [];
+  const expandedAll = whyNot === q.id;
 
   return (
     <>
       <header className="run-header">
         <div className="inner">
-          <button type="button" className="btn small" onClick={finish}>
-            ← End drill
+          <button type="button" className="icon-btn" onClick={finish} aria-label="End drill">
+            ✕
           </button>
-          <div className="grow">
-            <div className="spread small" style={{ alignItems: 'baseline' }}>
-              <span style={{ fontWeight: 600 }} data-testid="drill-position">
-                Question {drill.index + 1} of {total} · Drill
-              </span>
-              <span className="muted">
-                {correctSoFar} of {answered.length} correct so far
-              </span>
-            </div>
-            <div className="progress">
-              <div style={{ width: `${(100 * answered.length) / total}%` }} />
-            </div>
-          </div>
+          <button type="button" className="run-progress" onClick={() => setJumping(true)} aria-haspopup="dialog" title="Questions">
+            <span data-testid="drill-position">
+              <span className="sr-only">Question </span>
+              {drill.index + 1} of {total}
+            </span>
+            <span data-testid="drill-correct"> · {correctSoFar} correct</span>
+            <span className="progress">
+              <span style={{ width: `${(100 * answered.length) / total}%` }} />
+            </span>
+          </button>
+          <FlagButton flagged={flag.flagged} onClick={flag.open} />
         </div>
-        <QuestionStrip states={states} at={at} live={drill.index} onOpen={(i) => setDrill(viewAt(drill, i))} stripRef={strip} />
       </header>
-      <main className={phone ? 'page narrow with-bottom-bar' : 'page narrow'}>
+      <main className="page narrow run">
         {viewing && (
           <div className="banner reviewing row" data-testid="reviewing">
-            <span className="grow">
-              Looking back at question {at + 1}. Your answer stays as it was.
-            </span>
+            <span className="grow">Reviewing question {at + 1}</span>
             <button type="button" className="btn small primary" onClick={() => setDrill(backToCurrent(drill))}>
               Back to current question
             </button>
           </div>
         )}
-        <QuestionMeta q={q} ix={ix} extra={phone ? undefined : <FlagButton flagged={flag.flagged} onClick={flag.open} />} />
+        <QuestionMeta q={q} ix={ix} />
         <Stem q={q} ix={ix} />
-        {chosen ? (
-          <>
-            <p ref={viewing ? undefined : verdict} className={`verdict ${right ? 'ok' : 'bad'}`} role="status">
-              {right ? '✓ Correct' : '✗ Incorrect'}
-            </p>
-            <OptionFeedback q={q} chosen={chosen} />
-            {!right && <RelatedCardsLink questionId={q.id} topicIds={q.topicIds} />}
-            <KeyIdea q={q} />
-          </>
-        ) : (
-          <OptionPicker q={q} selected={null} onPick={answer} />
-        )}
-        {!phone && (
-          <div className="row">
-            <button type="button" className="btn" onClick={previous} disabled={!canPrev}>
-              ← Previous
-            </button>
-            <span className="grow" />
-            {(chosen || viewing) && (
-              <button type="button" className="btn primary big" onClick={next} autoFocus={!viewing}>
-                {nextLabel}
-              </button>
+        {chosen ? <OptionFeedback q={q} chosen={chosen} focused={!expandedAll} /> : <OptionPicker q={q} selected={null} onPick={answer} />}
+        {(chosen || viewing) && (
+          <div className="answer-panel" data-testid="answer-panel" ref={viewing ? undefined : verdict}>
+            {chosen && (
+              <>
+                <p className={`verdict ${right ? 'ok' : 'bad'}`} role="status">
+                  {right ? 'Correct' : `Not quite — it’s ${correctKeys.join(' and ')}`}
+                </p>
+                <KeyIdea q={q} />
+                <div className="answer-links">
+                  {!right && <RelatedCardsLink questionId={q.id} topicIds={q.topicIds} />}
+                  {!expandedAll && faded.length > 0 && (
+                    <button type="button" className="link-action" onClick={() => setWhyNot(q.id)}>
+                      Why not {faded.length > 1 ? `${faded.slice(0, -1).join(', ')} or ${faded.at(-1)}` : faded[0]}?
+                    </button>
+                  )}
+                </div>
+              </>
             )}
-          </div>
-        )}
-        <p className="kbd-hint">Keys: A–{lastKey} (or 1–{q?.options.length ?? 4}) to answer · Enter for next · ←/→ to move after answering · F to flag</p>
-      </main>
-      {phone && (
-        // Phone: Flag, Previous and Next stay reachable at the bottom of the screen.
-        <div className="bottom-bar" data-testid="bottom-bar">
-          <FlagButton flagged={flag.flagged} onClick={flag.open} />
-          <button type="button" className="btn" onClick={previous} disabled={!canPrev} aria-label="Previous question">
-            ←
-          </button>
-          {(chosen || viewing) && (
-            <button type="button" className="btn primary grow" onClick={next}>
+            <button type="button" className="btn primary big" onClick={next} autoFocus={!viewing}>
               {nextLabel}
             </button>
-          )}
+          </div>
+        )}
+      </main>
+      {jumping && (
+        <div className="sheet-backdrop" onClick={() => setJumping(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Questions in this drill" onClick={(e) => e.stopPropagation()}>
+            <div className="grabber" aria-hidden="true" />
+            <QuestionStrip
+              states={states}
+              at={at}
+              live={drill.index}
+              stripRef={strip}
+              onOpen={(n) => {
+                setDrill(viewAt(drill, n));
+                setJumping(false);
+              }}
+            />
+          </div>
         </div>
       )}
       {flag.dialog}
@@ -237,7 +234,7 @@ function QuestionStrip({
   stripRef: React.RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <nav className="qstrip" aria-label="Questions in this drill" ref={stripRef} data-testid="question-strip">
+    <nav className="qstrip grid" aria-label="Questions in this drill" ref={stripRef} data-testid="question-strip">
       {states.map((s, i) => (
         <button
           key={i}

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { createStore, get, set } from 'idb-keyval';
 import { describe, expect, it } from 'vitest';
 import { makePack } from '../../test/makePack';
-import { loadImportedPacks, saveImportedPack } from './packStore';
+import { loadImportedPacks, removeImportedPack, saveImportedPack } from './packStore';
 
 const store = createStore('studyapp-packs', 'packs');
 
@@ -17,5 +17,9 @@ describe('stored packs', () => {
     await saveImportedPack({ ...makePack({ beta: 1 }, { questionCount: 1 }), packId: 'sample-orrin' });
     expect((await loadImportedPacks()).map((p) => p.packId)).toEqual(['test-pack', 'sample-orrin']);
     expect(((await get('imported', store)) as { packId: string }[]).map((p) => p.packId)).toEqual(['test-pack', 'perf-pack', 'sample-orrin']);
+
+    // Removing one pack leaves the others as stored, the unreadable one too.
+    await removeImportedPack('test-pack');
+    expect(((await get('imported', store)) as { packId: string }[]).map((p) => p.packId)).toEqual(['perf-pack', 'sample-orrin']);
   });
 });

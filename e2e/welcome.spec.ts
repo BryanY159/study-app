@@ -30,15 +30,17 @@ test('importing a newer version of the pack replaces it and keeps progress', asy
   // A unique name: projects run in parallel and must not overwrite each other's file.
   const file = path.join(tmpdir(), `sample-pack-v2-${test.info().project.name}-${test.info().repeatEachIndex}.json`);
   writeFileSync(file, JSON.stringify(v2));
-  await page.goto('/#/data');
+  await page.goto('/#/packs');
   await page.getByTestId('pack-input').setInputFiles(file);
   await expect(page.getByTestId('data-message')).toContainText('v2');
   await expect(page.getByTestId('data-message')).toContainText('replacing v1');
   await page.reload();
-  await expect(page.getByText('version 2')).toBeVisible();
+  await expect(page.getByText('Version 2')).toBeVisible();
+  await page.goto('/#/progress');
   await expect(page.getByText('Drill · ').first()).toBeVisible();
 
   // The older file is refused now.
+  await page.goto('/#/packs');
   await page.getByTestId('pack-input').setInputFiles(SAMPLE_PACK);
   await expect(page.getByTestId('data-message')).toContainText('newer version of this pack');
 });

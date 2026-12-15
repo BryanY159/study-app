@@ -22,7 +22,7 @@ test('v1.4 data in localStorage moves to IndexedDB once; the old keys are never 
   const before = await page.evaluate(() => [localStorage.getItem('studyapp:progress'), localStorage.getItem('studyapp:flags')]);
 
   await importPack(page, '/');
-  await page.goto('/#/data');
+  await page.goto('/#/progress');
   const rows = page.locator('section', { has: page.getByRole('heading', { name: 'Session history' }) }).locator('.list-row');
   await expect(rows).toHaveCount(2);
   await page.goto('/#/flags');
@@ -33,7 +33,7 @@ test('v1.4 data in localStorage moves to IndexedDB once; the old keys are never 
   expect(after).toEqual(before);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.goto('/#/data');
+  await page.goto('/#/progress');
   await expect(rows).toHaveCount(2);
   expect(errors).toEqual([]);
 });

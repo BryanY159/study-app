@@ -47,8 +47,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('drill setup: source and filter combine (v2.3.1)', () => {
-  it('the Home button opens setup with "Study bank only" and "Not seen yet" chosen', async () => {
-    await open('#/');
+  it('the study bank shortcut opens setup with "Study bank only" and "Not seen yet" chosen', async () => {
+    await open('#/drill');
     const href = (await screen.findByTestId('drill-bank')).getAttribute('href')!;
     expect(href).toBe('#/drill?source=bank&filter=unseen');
     cleanup();

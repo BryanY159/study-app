@@ -4,7 +4,8 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { VitePWA } from 'vite-plugin-pwa';
-import { manifest } from './src/pwa/manifest.ts';
+import { manifest, variantManifest } from './src/pwa/manifest.ts';
+import { VARIANT_IDS } from './scripts/icon-variants.ts';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -26,6 +27,17 @@ function samplePackDownload(): Plugin {
   };
 }
 
+/** One manifest per icon color, next to the default one the PWA plugin writes. */
+function iconManifests(): Plugin {
+  return {
+    name: 'icon-manifests',
+    apply: 'build',
+    generateBundle() {
+      for (const id of VARIANT_IDS) this.emitFile({ type: 'asset', fileName: `manifest-${id}.webmanifest`, source: JSON.stringify(variantManifest(id)) });
+    },
+  };
+}
+
 export default defineConfig({
   // Relative base so the app works under /study-app/ on GitHub Pages.
   base: './',
@@ -34,6 +46,7 @@ export default defineConfig({
   plugins: [
     react(),
     samplePackDownload(),
+    iconManifests(),
     viteSingleFile(),
     // PWA: manifest + a service worker that precaches the app shell (offline after the first load).
     // registerType 'prompt': a new version never takes over by itself; the app shows an
@@ -45,7 +58,10 @@ export default defineConfig({
       manifestFilename: 'manifest.webmanifest',
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['index.html', 'icons/*.{png,svg}'],
+        // The default icons, plus each variant's preview so the icon page works offline.
+        globPatterns: ['index.html', 'icons/*.{png,svg}', 'icons/*/icon-192.png'],
+        // The other files of a variant are only needed once one is chosen.
+        runtimeCaching: [{ urlPattern: /\/(icons\/[a-z]+\/[\w-]+\.png|manifest-[a-z]+\.webmanifest)$/, handler: 'StaleWhileRevalidate' }],
         // Never treat a URL as self-versioned: every entry gets a content hash, so a
         // changed index.html is fetched again on update. (/(?!)/ matches nothing.)
         dontCacheBustURLsMatching: /(?!)/,

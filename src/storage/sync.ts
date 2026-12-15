@@ -1,3 +1,4 @@
+import { applyResetsToCards, applyResetsToProgress, mergeResets } from './reset';
 import type { DocName } from './DataStore';
 import {
   CardsDocSchema,
@@ -67,13 +68,15 @@ export function mergeProgress(x: ProgressDoc, y: ProgressDoc): ProgressDoc {
   if (!activeMock && older.activeMock && !newer.sessions.some((s) => s.id === older.activeMock!.sessionId)) activeMock = older.activeMock;
   if (activeMock && sessions.get(activeMock.sessionId)?.endedAt) activeMock = null;
 
-  return {
+  const packResets = mergeResets(x.packResets, y.packResets);
+  return applyResetsToProgress({
     ...newer,
     restoredAt,
+    ...(packResets ? { packResets } : {}),
     attempts: byAt([...attempts.values()]),
     sessions: [...sessions.values()].sort((x, y) => (x.startedAt < y.startedAt ? -1 : x.startedAt > y.startedAt ? 1 : 0)),
     activeMock,
-  };
+  });
 }
 
 export function mergeFlags(x: FlagsDoc, y: FlagsDoc): FlagsDoc {
@@ -206,13 +209,15 @@ export function mergeCards(x: CardsDoc, y: CardsDoc): CardsDoc {
   for (const r of [...older.reviews, ...newer.reviews]) if (!undone.has(r.id)) reviews.set(r.id, r);
   const states: Record<string, CardStateDoc> = { ...older.states };
   for (const [k, s] of Object.entries(newer.states)) if (!states[k] || s.updatedAt >= states[k].updatedAt) states[k] = s;
-  return {
+  const packResets = mergeResets(x.packResets, y.packResets);
+  return applyResetsToCards({
     ...newer,
     restoredAt,
+    ...(packResets ? { packResets } : {}),
     states,
     reviews: [...reviews.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)),
     undone: [...undone.values()],
-  };
+  });
 }
 
 /** A file from another device: merged in full (restoredAt not applied across devices), this device keeps its stamps. */

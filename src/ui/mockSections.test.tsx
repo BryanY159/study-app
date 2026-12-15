@@ -72,7 +72,7 @@ describe('mock results with sections', () => {
     expect(rows[1]).toHaveTextContent('Ember moss: 1 / 3, 33%');
     expect(rows[0]).not.toHaveTextContent('Weakest');
     expect(rows[1]).toHaveTextContent('Weakest');
-    expect(screen.getByTestId('mock-score')).toHaveTextContent('3 / 6');
+    expect(screen.getByTestId('mock-score')).toHaveTextContent('3 of 6 correct');
   });
 
   it('"Drill this section" opens drill setup with that section\'s topics preselected', async () => {
@@ -148,14 +148,14 @@ describe('storing section scores with the session', () => {
     expect('sectionScores' in done.sessions[0]).toBe(false);
   });
 
-  it('the session history on History & data shows the saved section scores', async () => {
+  it('the session history on All progress shows the saved section scores', async () => {
     const store = new MemoryDataStore();
     await store.write('progress', {
       ...emptyProgress(),
       sessions: [session('m1', IDS, { sectionScores: [{ name: 'First season', correct: 2, total: 3 }, { name: 'Ember moss', correct: 1, total: 3 }] })],
       attempts: IDS.map((id) => att('m1', id, false)),
     });
-    window.location.hash = '#/data';
+    window.location.hash = '#/progress';
     render(provider(store));
     expect(await screen.findByTestId('session-sections')).toHaveTextContent('First season 2/3 · Ember moss 1/3');
   });

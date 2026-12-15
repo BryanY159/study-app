@@ -6,7 +6,7 @@ import { makePack } from '../test/makePack';
 import { importPack } from './flows';
 
 // The drill at each viewport: by touch on phone and tablet, by keyboard on desktop.
-// On phone, Flag and Next sit in a bar fixed to the bottom, even with a long question.
+// On phone, the answer sheet with Next sticks to the bottom after answering, even with a long question.
 
 test('drill: answer by tap (phone, tablet) or key (desktop), feedback shows, Next moves on', async ({ page }, info) => {
   await importPack(page, '/');
@@ -17,16 +17,15 @@ test('drill: answer by tap (phone, tablet) or key (desktop), feedback shows, Nex
   if (desktop) await page.keyboard.press('a');
   else await page.locator('.option').first().tap();
   await expect(page.getByTestId('feedback')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText(/Correct|Incorrect/);
+  await expect(page.getByRole('status')).toHaveText(/Correct|Not quite/);
   const next = page.getByRole('button', { name: /Next question/ });
   await expect(next).toBeVisible();
   if (desktop) await page.keyboard.press('Enter');
   else await next.tap();
   await expect(page.getByTestId('drill-position')).toContainText('Question 2 of');
-  await expect(page.getByTestId('bottom-bar')).toHaveCount(info.project.name === 'phone' ? 1 : 0);
 });
 
-test('phone: the bottom bar stays on screen with a long question, and Next appears only after answering', async ({ page }, info) => {
+test('phone: the answer sheet stays on screen with a long question, and appears only after answering', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone layout only');
   const pack = makePack({ a: 3 });
   const long = 'This invented question goes on for a while so that it fills more than one phone screen. '.repeat(14);
@@ -36,24 +35,17 @@ test('phone: the bottom bar stays on screen with a long question, and Next appea
   await importPack(page, '/', file, 3);
   await page.goto('/#/drill');
   await page.getByRole('button', { name: /Start drill/ }).click();
-  const bar = page.getByTestId('bottom-bar');
-  await expect(bar).toBeVisible();
-  await expect(bar.getByRole('button', { name: /Next/ })).toHaveCount(0);
+  const sheet = page.getByTestId('answer-panel');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Flag this question' })).toBeInViewport();
+  await page.locator('.option').first().tap();
+  const next = sheet.getByRole('button', { name: /Next question/ });
   const viewport = page.viewportSize()!;
-  const atBottom = async () => {
-    const box = (await bar.boundingBox())!;
-    expect(Math.round(box.y + box.height)).toBe(viewport.height);
-  };
-  await atBottom();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await atBottom();
-  await page.locator('.option').last().tap();
-  await expect(bar.getByRole('button', { name: /Next question/ })).toBeVisible();
-  await atBottom();
-  // The last option is not hidden behind the bar.
-  await page.locator('.option').last().scrollIntoViewIfNeeded();
-  const opt = (await page.locator('.option').last().boundingBox())!;
-  expect(opt.y + opt.height).toBeLessThanOrEqual((await bar.boundingBox())!.y + 1);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = (await sheet.boundingBox())!;
+  expect(Math.round(box.y + box.height)).toBe(viewport.height);
+  await next.scrollIntoViewIfNeeded();
+  await expect(next).toBeInViewport();
 });
 
 test('FR-16: look back at an earlier question from the strip, read-only, then back to the current one', async ({ page }, info) => {
@@ -70,7 +62,10 @@ test('FR-16: look back at an earlier question from the strip, read-only, then ba
   }
   const liveStem = await page.getByTestId('stem').textContent();
   const strip = page.getByTestId('question-strip');
+  const openList = () => page.getByRole('button', { name: /of \d+ · \d+ correct/ }).click();
+  await openList();
   await expect(strip.getByRole('button', { name: /^Question 4,/ })).toBeDisabled();
+  if (desktop) await page.keyboard.press('Escape');
 
   if (desktop) {
     await page.keyboard.press('ArrowLeft');
@@ -87,5 +82,5 @@ test('FR-16: look back at an earlier question from the strip, read-only, then ba
   await expect(page.getByTestId('reviewing')).toHaveCount(0);
   expect(await page.getByTestId('stem').textContent()).toBe(liveStem);
   await expect(page.getByTestId('drill-position')).toContainText('Question 3 of');
-  await expect(page.getByText('correct so far')).toContainText('of 3 correct so far');
+  await expect(page.getByTestId('drill-correct')).toContainText('correct');
 });

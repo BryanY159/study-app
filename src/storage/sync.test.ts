@@ -51,8 +51,8 @@ describe('mergeProgress', () => {
   });
 
   it('settings and the exam in progress come from the newer copy; a submitted exam stays submitted', () => {
-    const older = prog('2026-11-05', { sessions: [session('s1')], activeMock: mock('s1'), settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 } });
-    const newer = prog('2026-11-06', { sessions: [session('s1', '2026-11-06')], activeMock: null, settings: { hideFlagged: true, activePackId: null, newCardsPerDay: 20 } });
+    const older = prog('2026-11-05', { sessions: [session('s1')], activeMock: mock('s1'), settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true } });
+    const newer = prog('2026-11-06', { sessions: [session('s1', '2026-11-06')], activeMock: null, settings: { hideFlagged: true, activePackId: null, newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true } });
     const m = mergeProgress(older, newer);
     expect(m.activeMock).toBeNull();
     expect(m.settings.hideFlagged).toBe(true);
@@ -159,10 +159,10 @@ describe('sync merge (file from another device)', () => {
   });
 
   it('settings and the exam in progress stay this device\'s, even when the file is newer', () => {
-    const local = device('2026-11-05', ['p1'], [], [], { sessions: [session('s1')], activeMock: mock('s1'), settings: { hideFlagged: false, activePackId: 'test-pack', newCardsPerDay: 20 } });
-    const incoming = device('2026-11-09', ['l1'], [], [], { activeMock: mock('s2'), settings: { hideFlagged: true, activePackId: 'other', newCardsPerDay: 20 } });
+    const local = device('2026-11-05', ['p1'], [], [], { sessions: [session('s1')], activeMock: mock('s1'), settings: { hideFlagged: false, activePackId: 'test-pack', newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true } });
+    const incoming = device('2026-11-09', ['l1'], [], [], { activeMock: mock('s2'), settings: { hideFlagged: true, activePackId: 'other', newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true } });
     const m = merge(local, incoming);
-    expect(m.progress.settings).toEqual({ hideFlagged: false, activePackId: 'test-pack', newCardsPerDay: 20 });
+    expect(m.progress.settings).toEqual({ hideFlagged: false, activePackId: 'test-pack', newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true });
     expect(m.progress.activeMock?.sessionId).toBe('s1');
     expect(m.progress.updatedAt).toBe('2026-11-05');
   });

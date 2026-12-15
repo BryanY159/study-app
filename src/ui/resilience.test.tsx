@@ -174,7 +174,7 @@ describe('C-3: Import sync file → Replace (was "restore from backup")', () => 
         <App />
       </AppProvider>,
     );
-    await screen.findByRole('heading', { name: 'History & data' });
+    await screen.findByRole('heading', { name: 'Data and sync' });
     fireEvent.change(screen.getByTestId('sync-input'), { target: { files: [backupFile()] } });
     expect((await screen.findByTestId('sync-from')).textContent).toMatch(/older version of the app/);
     fireEvent.click(screen.getByRole('radio', { name: /Replace/ }));
@@ -229,20 +229,20 @@ describe('I-5: an unfinished mock that references a retired question', () => {
         <App />
       </AppProvider>,
     );
-    expect(await screen.findByText('Mock exam · 2 questions')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('mock-position')).toHaveTextContent('of 2'));
     await waitFor(async () => expect(((await store.read('progress')) as ProgressDoc).activeMock?.questionIds).toEqual(['q-a-0001', 'q-a-0002']));
   });
 });
 
 describe('I-3: importing a pack', () => {
   async function importFile(p: Pack) {
-    window.location.hash = '#/data';
+    window.location.hash = '#/packs';
     render(
       <AppProvider store={new MemoryDataStore()} bundledPacks={[pack]} loadImported={noImports} saveImported={noSave}>
         <App />
       </AppProvider>,
     );
-    await screen.findByRole('heading', { name: 'History & data' });
+    await screen.findByRole('heading', { name: 'Manage packs' });
     fireEvent.change(screen.getByTestId('pack-input'), { target: { files: [new File([JSON.stringify(p)], 'pack.json')] } });
     return (await screen.findByTestId('data-message')).textContent;
   }

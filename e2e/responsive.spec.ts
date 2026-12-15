@@ -10,7 +10,8 @@ const SCREENS: [string, string][] = [
   ['#/cards', 'Flashcards'],
   ['#/mock', 'Mock exam'],
   ['#/flags', 'Flagged questions'],
-  ['#/data', 'History & data'],
+  ['#/data', 'Data and sync'],
+  ['#/settings', 'Settings'],
   ['#/install', 'Install the app'],
 ];
 
@@ -30,23 +31,20 @@ test('navigation: a bottom tab bar on phone, the top nav otherwise', async ({ pa
   await expect(page.getByText('Welcome back')).toBeVisible();
   const phone = info.project.name === 'phone';
   await expect(page.getByTestId('tabbar')).toHaveCount(phone ? 1 : 0);
-  await expect(page.locator('header nav[aria-label="Main"]')).toHaveCount(phone ? 0 : 1);
+  await expect(page.getByTestId('sidebar')).toHaveCount(phone ? 0 : 1);
 
   if (phone) {
-    await page.getByTestId('tabbar').getByRole('link', { name: 'Drill' }).click();
+    await expect(page.getByTestId('tabbar').getByRole('link')).toHaveText(['Home', 'Cards', 'Practice']);
+    await page.getByTestId('tabbar').getByRole('link', { name: 'Practice' }).click();
     await expect(page).toHaveURL(/#\/drill$/);
-    await page.getByTestId('tabbar').getByRole('button', { name: 'More' }).click();
-    const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet).toBeVisible();
-    await sheet.getByRole('link', { name: 'History & data' }).click();
-    await expect(page.getByRole('heading', { name: 'History & data' })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
+    await page.locator('header').getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     // The tab bar never covers content: the page has room at the bottom for it.
     const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
     expect(pad).toBeGreaterThanOrEqual(60);
   } else {
-    await page.locator('header nav').getByRole('link', { name: 'History & data' }).click();
-    await expect(page.getByRole('heading', { name: 'History & data' })).toBeVisible();
+    await page.getByTestId('sidebar').getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   }
 });
 
@@ -90,8 +88,8 @@ test('dark mode follows the system setting, with no hard-coded light background'
     card: getComputedStyle(document.querySelector('.card')!).backgroundColor,
     text: getComputedStyle(document.body).color,
   }));
-  expect(colors.body).toBe('rgb(16, 21, 27)');
-  expect(colors.card).toBe('rgb(24, 32, 41)');
-  expect(colors.text).toBe('rgb(231, 236, 241)');
+  expect(colors.body).toBe('rgb(17, 22, 29)');
+  expect(colors.card).toBe('rgb(27, 34, 43)');
+  expect(colors.text).toBe('rgb(230, 234, 238)');
   await context.close();
 });

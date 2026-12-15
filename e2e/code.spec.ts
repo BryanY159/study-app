@@ -66,6 +66,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await page.getByRole('radio').first().click();
     await expect(page.getByTestId('feedback')).toBeVisible();
+    // Open the explanation that focused feedback keeps closed, if there is one.
+    const why = page.getByRole('button', { name: /^Why not/ });
+    if (await why.count()) await why.click();
     await expectContained(page, 7); // + note and two explanations
     await page.screenshot({ path: testInfo.outputPath(`feedback-${colorScheme}.png`), fullPage: true });
   });

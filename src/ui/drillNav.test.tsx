@@ -70,13 +70,19 @@ describe('reviewing earlier questions in a drill', () => {
       if (i < 2) fireEvent.keyDown(window, { key: 'Enter' });
     }
     const firstStem = () => screen.getByTestId('stem').textContent;
-    const strip = screen.getByTestId('question-strip');
+    // The chips are behind the progress bar.
+    const openList = () => {
+      fireEvent.click(screen.getByRole('button', { name: /of 5/ }));
+      return screen.getByTestId('question-strip');
+    };
+    const strip = openList();
     expect(within(strip).getByRole('button', { name: /Question 4, not answered yet/ })).toBeDisabled();
 
     // Back to question 1 by its chip.
     const live = firstStem();
     fireEvent.click(within(strip).getByRole('button', { name: /^Question 1,/ }));
     expect(await screen.findByTestId('reviewing')).toHaveTextContent('question 1');
+    expect(screen.queryByTestId('question-strip')).toBeNull();
     expect(firstStem()).not.toBe(live);
     expect(screen.getByTestId('feedback')).toBeInTheDocument(); // read-only feedback, no answer buttons
     expect(screen.queryByRole('radiogroup')).toBeNull();

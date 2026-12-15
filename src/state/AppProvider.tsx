@@ -7,13 +7,17 @@ import type { DataStore, Meta, MetaStore, SetAsideCopy } from '../storage/DataSt
 import { nextState, type Rating } from '../engine/leitner';
 import { cardKey, emptyCards, type Attempt, type CardsDoc, type CardStateDoc, type Flag, type FlagsDoc, type ProgressDoc, type Session } from '../storage/docs';
 import { loadDocs } from '../storage/load';
-import { choosePacks, loadImportedPacks, saveImportedPack } from '../storage/packStore';
+import { choosePacks, loadImportedPacks, removeImportedPack, saveImportedPack } from '../storage/packStore';
+import { applyResetsToCards, applyResetsToProgress } from '../storage/reset';
 import { noUpdates, type UpdateSource } from '../pwa/updates';
 import { browserShareEnv, type ShareEnv } from '../storage/backup';
 import { requestPersistence, type Persistence, type StorageManagerLike } from '../storage/persist';
 import { mergeCardsForSync, mergeFlagsForSync, mergeProgressForSync, sameDoc } from '../storage/sync';
 import { cleanLabel, type SyncFile } from '../storage/syncFile';
 import { StartupError } from '../ui/screens/StartupError';
+import { applyAppearance, parseAppearance, writeMirror, type Appearance } from '../ui/appearance';
+import { safeLocalStorage } from '../storage/legacy';
+import { applyAppIcon } from '../pwa/appIcon';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -77,6 +81,8 @@ export interface AppState {
   newerVersionData: boolean;
   /** Device-local values (label, last export, reminder snooze). Never synced. */
   meta: Meta;
+  /** How the app looks on this device: `meta.appearance`, completed with the defaults. */
+  appearance: Appearance;
   /** Whether the browser promised to keep this site's data. null until it has answered. */
   persistence: Persistence | null;
   shareEnv: ShareEnv;
@@ -100,13 +106,21 @@ export interface AppActions {
   /** Merge: adds what the file has that this device doesn't (sync rules, see sync.ts). */
   mergeSyncFile: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => Promise<void>;
   setActivePack: (packId: string) => void;
+  /** Delete this pack's answers, sessions and card boxes (flags stay). */
+  resetPack: (packId: string) => void;
+  /** Take the pack off this device; progress, flags and card boxes are kept. */
+  removePack: (packId: string) => Promise<void>;
   setCardRun: (r: CardRun | null) => void;
   /** Rate a card: logs the review and (unless cramming) moves it between boxes. Returns what Undo needs. */
   rateCard: (a: { packId: string; cardId: string; rating: Rating; cram: boolean; examDate?: string }) => CardUndo;
   /** Undo the last rating: the review is removed (tombstoned) and the card's previous state restored. */
   undoRating: (u: CardUndo) => void;
   setNewCardsPerDay: (n: number) => void;
+  /** Change study settings (goals, new cards a day, mock timer). Per device. */
+  updateSettings: (patch: Partial<ProgressDoc['settings']>) => void;
   setDeviceLabel: (label: string) => void;
+  /** Change how the app looks on this device (kept in the device-local meta store, never synced). */
+  setAppearance: (patch: Partial<Appearance>) => void;
   markExported: () => void;
   snoozeReminder: (until: string) => void;
 }
@@ -139,6 +153,7 @@ interface Props {
   /** Tests pass these to skip IndexedDB. */
   loadImported?: () => Promise<Pack[]>;
   saveImported?: (p: Pack) => Promise<void>;
+  removeImported?: (packId: string) => Promise<void>;
   /** Device-local values (the raw store under `store`). Tests may omit it. */
   meta?: MetaStore;
   storageManager?: StorageManagerLike | null;
@@ -150,7 +165,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function AppProvider({ store, bundledPacks, loadImported = loadImportedPacks, saveImported = saveImportedPack, meta: metaStore, storageManager = null, shareEnv, updates = noUpdates, now = defaultNow, loadTimeoutMs = 20_000, children }: Props) {
+export function AppProvider({ store, bundledPacks, loadImported = loadImportedPacks, saveImported = saveImportedPack, removeImported = removeImportedPack, meta: metaStore, storageManager = null, shareEnv, updates = noUpdates, now = defaultNow, loadTimeoutMs = 20_000, children }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [packs, setPacks] = useState<Pack[]>(bundledPacks);
@@ -162,6 +177,9 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [drill, setDrill] = useState<DrillRun | null>(null);
   const [meta, setMeta] = useState<Meta>({});
+  // The newest meta, for actions that build a value from the current one (setAppearance merges a patch).
+  const latestMeta = useRef<Meta>({});
+  latestMeta.current = meta;
   const [persistence, setPersistence] = useState<Persistence | null>(null);
   const [share] = useState<ShareEnv>(() => shareEnv ?? browserShareEnv());
   const writes = useRef(Promise.resolve());
@@ -207,6 +225,21 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
     },
     [metaStore],
   );
+
+  const appearance = useMemo(() => parseAppearance(meta.appearance), [meta.appearance]);
+  // Show it (and keep the first-paint copy in localStorage current). System follows the device live.
+  useEffect(() => {
+    if (!loaded) return;
+    applyAppearance(appearance);
+    if (meta.appearance) applyAppIcon(appearance.icon);
+    // Only once she has chosen something: a device that never changed a look writes nothing to localStorage.
+    if (meta.appearance) writeMirror(safeLocalStorage(), appearance);
+    if (appearance.theme !== 'system' || typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia('(prefers-color-scheme: dark)');
+    const on = () => applyAppearance(appearance);
+    list.addEventListener('change', on);
+    return () => list.removeEventListener('change', on);
+  }, [loaded, appearance, meta.appearance]);
 
   // Ask the browser to keep this site's data (once per start, while not granted).
   useEffect(() => {
@@ -347,6 +380,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
           return { ok: false, error: `You already have this pack (v${r.pack.version}). Nothing to import.` };
         }
         await saveImported(r.pack);
+        patchMeta({ packImportedAt: { ...latestMeta.current.packImportedAt, [r.pack.packId]: now().toISOString() } });
         setPacks((ps) => choosePacks(ps.filter((p) => p.packId !== r.pack.packId), [r.pack]));
         return { ok: true, pack: r.pack, replaced: current ? current.version : null };
       },
@@ -391,12 +425,27 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
         });
       },
       setNewCardsPerDay: (n) => updateProgress((p) => ({ ...p, settings: { ...p.settings, newCardsPerDay: Math.max(0, Math.min(500, Math.round(n))) } })),
+      updateSettings: (patch) => updateProgress((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
+      resetPack: (packId) => {
+        const at = now().toISOString();
+        updateProgress((p) => applyResetsToProgress({ ...p, packResets: { ...p.packResets, [packId]: at } }));
+        updateCards((c) => applyResetsToCards({ ...c, packResets: { ...c.packResets, [packId]: at } }));
+      },
+      removePack: async (packId) => {
+        await removeImported(packId);
+        setPacks((ps) => ps.filter((p) => p.packId !== packId));
+      },
       setActivePack: (packId) => updateProgress((p) => ({ ...p, settings: { ...p.settings, activePackId: packId } })),
       setDeviceLabel: (label) => patchMeta({ deviceLabel: cleanLabel(label) || undefined }),
+      setAppearance: (patch) => {
+        const next = { ...parseAppearance(latestMeta.current.appearance), ...patch };
+        latestMeta.current = { ...latestMeta.current, appearance: next }; // two changes in one tick both land
+        patchMeta({ appearance: next });
+      },
       markExported: () => patchMeta({ lastExportAt: now().toISOString(), reminderSnoozedUntil: undefined }),
       snoozeReminder: (until) => patchMeta({ reminderSnoozedUntil: until }),
     }),
-    [ix, now, packs, patchMeta, saveImported, updateFlags, updateProgress, updateCards, meta.deviceLabel],
+    [ix, now, packs, patchMeta, saveImported, removeImported, updateFlags, updateProgress, updateCards, meta.deviceLabel],
   );
 
   if (loadError) return <StartupError title="Your saved data couldn't be loaded" error={loadError} />;
@@ -416,6 +465,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
     drill,
     newerVersionData: !!(store as { newerVersionData?: boolean }).newerVersionData,
     meta,
+    appearance,
     persistence,
     shareEnv: share,
     updates,

@@ -78,8 +78,7 @@ export function BackupReminder() {
   return (
     <div className="banner warn reminder" role="status" data-testid="backup-reminder">
       <span>
-        {due.daysSince === null ? "You haven't exported a sync file from this device yet." : `Last sync file from this device: ${due.daysSince} days ago.`} Export one to keep a
-        copy of your answers off this device.
+        {due.daysSince === null ? "You haven't exported a sync file from this device yet." : `Last sync file from this device: ${due.daysSince} days ago.`}
       </span>
       <span className="row" style={{ gap: 8 }}>
         <ExportButton text="Export now" />

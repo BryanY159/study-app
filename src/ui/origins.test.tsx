@@ -38,8 +38,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('featured origins declared by a pack', () => {
-  it('each gets a Home tile under its own label, with a link to its drill', async () => {
-    await open('#/', customPack());
+  it('each gets a Practice tile under its own label, with a link to its drill', async () => {
+    await open('#/drill', customPack());
     const tiles = await screen.findAllByTestId('bank-tile');
     expect(tiles.map((t) => within(t).getByRole('heading').textContent)).toEqual(['Field notebook', "Keeper's archive"]);
     expect(tiles.map((t) => within(t).getByTestId('drill-bank').textContent)).toEqual(['Drill Field notebook', 'Drill archive']);

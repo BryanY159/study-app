@@ -48,6 +48,8 @@ export const ActiveMockSchema = z.object({
   timeLimitMinutes: z.number().nullable(),
   current: z.number().int().nonnegative(),
   warnings: z.array(z.string()),
+  /** v3.1: the countdown is hidden (the time limit still applies). */
+  hideTimer: z.boolean().optional(),
 });
 
 export const ProgressDocSchema = z.object({
@@ -56,6 +58,8 @@ export const ProgressDocSchema = z.object({
   updatedAt: z.string().default(''),
   /** When she last restored a backup: a copy restored earlier only contributes what came after this. */
   restoredAt: z.string().default(''),
+  /** v3.1: packId → when its progress was reset; older entries are dropped again after merges. */
+  packResets: z.record(z.string(), z.string()).optional(),
   attempts: z.array(AttemptSchema),
   sessions: z.array(SessionSchema),
   activeMock: ActiveMockSchema.nullable(),
@@ -64,6 +68,11 @@ export const ProgressDocSchema = z.object({
     activePackId: z.string().nullable().default(null),
     /** Flashcards: new cards per day (device-local; FR-13). */
     newCardsPerDay: z.number().int().min(0).max(500).default(20),
+    /** Daily goal (v3.1; per device, like the rest of settings): card reviews and drills a day. */
+    dailyCardGoal: z.number().int().min(0).max(500).default(20),
+    dailyDrillGoal: z.number().int().min(0).max(20).default(1),
+    /** Mock exams: show the countdown (the time limit applies either way). */
+    showMockTimer: z.boolean().default(true),
   }),
 });
 
@@ -123,7 +132,7 @@ export const emptyProgress = (): ProgressDoc => ({
   attempts: [],
   sessions: [],
   activeMock: null,
-  settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 },
+  settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20, dailyCardGoal: 20, dailyDrillGoal: 1, showMockTimer: true },
 });
 
 export const emptyFlags = (): FlagsDoc => ({ schemaVersion: 3, updatedAt: '', restoredAt: '', flags: [], removed: [] });
@@ -158,6 +167,7 @@ export const CardsDocSchema = z.object({
   schemaVersion: z.literal(1),
   updatedAt: z.string().default(''),
   restoredAt: z.string().default(''),
+  packResets: z.record(z.string(), z.string()).optional(),
   states: z.record(z.string(), CardStateSchema).default({}),
   reviews: z.array(CardReviewSchema).default([]),
   /** Undone reviews (Undo in a card session). */

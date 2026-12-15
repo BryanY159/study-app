@@ -1,3 +1,4 @@
+import { useShortcuts } from '../useShortcuts';
 import { plainPreview } from '../../pack/richText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, INTERVAL_DAYS, localDay, nextBox, requeueAgain, type Rating } from '../../engine/leitner';
@@ -7,6 +8,7 @@ import { editableFlag } from '../../engine/flags';
 import { useApp, type CardRun as CardRunState, type CardUndo } from '../../state/AppProvider';
 import { CardFace } from '../components/CardFace';
 import { FlagDialog } from '../components/FlagDialog';
+import { FlagButton } from '../components/QuestionView';
 import { navigate } from '../router';
 import { swipeRating } from '../swipe';
 import { useBreakpoint } from '../useBreakpoint';
@@ -20,11 +22,11 @@ const whenText = (days: number) => (days === 0 ? 'today' : days === 1 ? 'tomorro
  */
 export function CardRun() {
   const { ix, cardRun: run, setCardRun, cards, rateCard, undoRating, flags, packs, addFlag, updateFlag } = useApp();
-  const phone = useBreakpoint() === 'phone';
   const laptop = useBreakpoint() === 'laptop';
   const deck = useMemo(() => new Map((ix ? cardsOf(ix.pack) : []).map((c) => [c.id, c])), [ix]);
   const [last, setLast] = useState<{ undo: CardUndo; before: CardRunState } | null>(null);
   const [flagOpen, setFlagOpen] = useState(false);
+  const [pill, setPill] = useState<string | null>(null);
   // The drag start lives in a ref: pointer events can arrive faster than React re-renders.
   const dragStart = useRef<{ x0: number; y0: number; inCode: boolean } | null>(null);
   const [dragDx, setDragDx] = useState(0);
@@ -44,6 +46,7 @@ export function CardRun() {
       const firstTry = !run.rated.some((r) => r.cardId === card.id);
       const queue = rating === 'again' ? requeueAgain(run.queue, run.pos) : run.queue;
       setLast({ undo, before: run });
+      setPill(rating === 'again' ? 'Again' : 'Got it');
       setCardRun({ ...run, queue, pos: run.pos + 1, flipped: false, rated: [...run.rated, { cardId: card.id, rating, firstTry }] });
     },
     [run, card, ix, rateCard, setCardRun],
@@ -54,35 +57,39 @@ export function CardRun() {
     undoRating(last.undo);
     setCardRun({ ...last.before, flipped: true });
     setLast(null);
+    setPill(null);
   }, [last, undoRating, setCardRun]);
+
+  // The pill goes away after a few seconds; U still undoes until the next rating.
+  useEffect(() => {
+    if (!pill) return;
+    const t = window.setTimeout(() => setPill(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [pill, last]);
 
   const end = useCallback(() => {
     setCardRun(run ? { ...run, queue: run.queue.slice(0, run.pos), flipped: false } : null);
   }, [run, setCardRun]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (flagOpen || !card || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!run?.flipped && (e.key === ' ' || e.key === 'Enter')) {
-        e.preventDefault();
-        flip();
-      } else if (run?.flipped && (e.key === '1' || e.key === 'ArrowLeft')) {
-        e.preventDefault();
-        rate('again');
-      } else if (run?.flipped && (e.key === '2' || e.key === 'ArrowRight')) {
-        e.preventDefault();
-        rate('got-it');
-      } else if (e.key.toLowerCase() === 'z' && last) {
-        e.preventDefault();
-        undo();
-      } else if (e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        setFlagOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [card, run?.flipped, flagOpen, flip, rate, undo, last]);
+  useShortcuts((e) => {
+    if (flagOpen || !card) return;
+    if (!run?.flipped && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      flip();
+    } else if (run?.flipped && (e.key === '1' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      rate('again');
+    } else if (run?.flipped && (e.key === '2' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      rate('got-it');
+    } else if (['u', 'z'].includes(e.key.toLowerCase()) && last) {
+      e.preventDefault();
+      undo();
+    } else if (e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      setFlagOpen(true);
+    }
+  });
 
   if (!ix || !run) {
     return (
@@ -100,17 +107,16 @@ export function CardRun() {
   }
   if (done || !card) return <CardSummary run={run} />;
 
-  const topicName = ix.topic.get(card.topicIds[0])?.name ?? '';
+  const topic = ix.topic.get(card.topicIds[0]);
+  const topicName = [topic && ix.module.get(topic.moduleId)?.name, topic?.name].filter(Boolean).join(' · ');
   const key = cardKey(ix.pack.packId, card.id);
   const state = cards.states[key];
   const current = state && !state.fresh ? state.box : undefined;
   const hint = (rating: Rating) => {
     if (cram) return 'practice only';
     const box = nextBox(current, rating);
-    return `box ${box} · ${whenText(INTERVAL_DAYS[box - 1])}`;
+    return `${rating === 'again' ? 'back to ' : ''}box ${box} · ${whenText(INTERVAL_DAYS[box - 1])}`;
   };
-  const gotItCount = run.rated.filter((r) => r.rating === 'got-it').length;
-  const againCount = run.rated.filter((r) => r.rating === 'again').length;
   const dx = dragDx;
 
   const pointer = {
@@ -144,71 +150,52 @@ export function CardRun() {
     <>
       <header className="run-header">
         <div className="inner">
-          <button type="button" className="btn small" onClick={end}>
-            End session
+          <button type="button" className="icon-btn" onClick={end} aria-label="End session">
+            ✕
           </button>
-          <div className="grow small" style={{ fontWeight: 600 }} data-testid="card-position">
-            Card {run.pos + 1} of {run.queue.length}
-            {cram && <span className="muted"> · practice</span>}
+          <div className="run-progress">
+            <span data-testid="card-position">
+              <span className="sr-only">Card </span>
+              {run.pos + 1} of {run.queue.length}
+              {cram && <span className="muted"> · practice</span>}
+            </span>
+            <span className="progress">
+              <span style={{ width: `${(100 * run.pos) / run.queue.length}%` }} />
+            </span>
           </div>
-          <button type="button" className="btn small" onClick={() => setFlagOpen(true)} aria-label="Flag this card">
-            {existingFlag ? 'Flagged' : 'Flag'}
-          </button>
+          <FlagButton flagged={!!existingFlag} onClick={() => setFlagOpen(true)} label="Flag this card" />
         </div>
       </header>
-      <main className={phone ? 'page narrow with-bottom-bar card-page' : 'page narrow card-page'}>
-        <div className={laptop ? 'card-layout' : ''}>
-          <div
-            ref={cardEl}
-            className={`flashcard${run.flipped ? ' flipped' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-label={run.flipped ? 'Card answer' : 'Card front. Tap, Space or Enter to show the answer'}
-            data-testid="flashcard"
-            style={dx ? { transform: `translateX(${dx}px) rotate(${dx / 30}deg)` } : undefined}
-            {...pointer}
-          >
-            <CardFace card={card} topicName={topicName} flipped={run.flipped} />
-            {!run.flipped && <p className="small muted card-hint">{phone ? 'Tap the card to see the answer' : 'Tap the card, or press Space, to see the answer'}</p>}
-          </div>
-          {laptop && (
-            <aside className="card stack card-side">
-              <div style={{ fontWeight: 600 }}>This session</div>
-              <div className="list-row">
-                <span>Got it</span>
-                <span>{gotItCount}</span>
-              </div>
-              <div className="list-row">
-                <span>Again (coming back)</span>
-                <span>{againCount}</span>
-              </div>
-              <div className="list-row">
-                <span>Left</span>
-                <span>{run.queue.length - run.pos}</span>
-              </div>
-              <p className="small muted kbd-only">Space flips · 1 Again · 2 Got it · Z undo · F flag</p>
-            </aside>
-          )}
+      <main className="page narrow card-page">
+        <div
+          ref={cardEl}
+          className={`flashcard${run.flipped ? ' flipped' : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={run.flipped ? 'Card answer' : 'Card front'}
+          data-testid="flashcard"
+          style={dx ? { transform: `translateX(${dx}px) rotate(${dx / 30}deg)` } : undefined}
+          {...pointer}
+        >
+          <CardFace card={card} topicName={topicName} flipped={run.flipped} box={current ? `Box ${current}` : 'New'} />
         </div>
         {/* Announces the answer when the card flips (screen readers). */}
         <p className="sr-only" aria-live="polite" data-testid="card-live">
           {run.flipped ? `Answer: ${plainPreview(card.back)}` : ''}
         </p>
-        {!phone && <RatingButtons flipped={run.flipped} onFlip={flip} onRate={rate} hint={hint} />}
-        {last && (
-          <div className="row">
-            <button type="button" className="btn small" onClick={undo} data-testid="undo">
-              ↶ Undo last rating
-            </button>
-          </div>
-        )}
-        {phone && run.flipped && <p className="small muted" style={{ textAlign: 'center' }}>Or swipe: ← Again · Got it →</p>}
-      </main>
-      {phone && (
-        <div className="bottom-bar" data-testid="bottom-bar">
-          <RatingButtons flipped={run.flipped} onFlip={flip} onRate={rate} hint={hint} />
+        {laptop && <p className="key-row">1 Again · 2 Got it · Space flip · U undo</p>}
+        <div className="card-actions" data-testid="card-actions">
+          {pill && (
+            <div className="undo-pill" role="status">
+              Last card: {pill} ·{' '}
+              <button type="button" onClick={undo} data-testid="undo">
+                Undo
+              </button>
+            </div>
+          )}
+          <RatingButtons flipped={run.flipped} onFlip={flip} onRate={rate} hint={hint} keys={laptop} />
         </div>
-      )}
+      </main>
       {flagOpen && (
         <FlagDialog
           item={{ kind: 'card', id: card.id, text: card.front }}
@@ -225,7 +212,7 @@ export function CardRun() {
   );
 }
 
-function RatingButtons({ flipped, onFlip, onRate, hint }: { flipped: boolean; onFlip: () => void; onRate: (r: Rating) => void; hint: (r: Rating) => string }) {
+function RatingButtons({ flipped, onFlip, onRate, hint, keys }: { flipped: boolean; onFlip: () => void; onRate: (r: Rating) => void; hint: (r: Rating) => string; keys: boolean }) {
   if (!flipped) {
     return (
       <button type="button" className="btn primary big grow" onClick={onFlip}>
@@ -237,13 +224,13 @@ function RatingButtons({ flipped, onFlip, onRate, hint }: { flipped: boolean; on
     <div className="row rating-row" style={{ gap: 10, width: '100%' }}>
       <button type="button" className="btn big grow rate-again" onClick={() => onRate('again')}>
         <span className="stack" style={{ gap: 0, alignItems: 'center' }}>
-          <span>Again</span>
+          <span>Again{keys && <kbd aria-hidden="true">1</kbd>}</span>
           <span className="small muted">{hint('again')}</span>
         </span>
       </button>
       <button type="button" className="btn primary big grow" onClick={() => onRate('got-it')}>
         <span className="stack" style={{ gap: 0, alignItems: 'center' }}>
-          <span>Got it</span>
+          <span>Got it{keys && <kbd aria-hidden="true">2</kbd>}</span>
           <span className="small">{hint('got-it')}</span>
         </span>
       </button>
@@ -316,7 +303,7 @@ function CardSummary({ run }: { run: CardRunState }) {
           </p>
         </section>
       )}
-      {run.mode === 'cram' && <p className="muted">Practice session: the schedule was not changed.</p>}
+      {run.mode === 'cram' && <p className="muted">Schedule unchanged</p>}
       <div className="row">
         <a
           className="btn primary"

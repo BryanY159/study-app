@@ -310,3 +310,39 @@ select) and on a flashcard (it must not rate the card).
   (`npm run dev -- --host`). Production builds do not have it.
 - Repeated runs: upgrade and sync tests 10× on all three viewports, 180 passed; upgrade tests 40× on phone and
   tablet, 159 passed and 1 click timeout (see `OPEN_QUESTIONS.md`).
+
+---
+
+# v3.1.0: redesign
+
+Plan and approved decisions: [`docs/plans/v3.1.0.md`](docs/plans/v3.1.0.md). Brief: `docs/briefs/v3.1.0-redesign.md`.
+Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged, tagged or deployed.**
+
+| | Milestone | Status |
+|---|---|---|
+| M0 | Branch, brief, plan, CLAUDE.md | done |
+| M1 | Tokens and appearance store | done (dark hexes approved) |
+| M2 | Settings screen and study settings | done |
+| M3 | App-icon pipeline and subpage | done |
+| M4 | Navigation shell | done |
+| M5 | Home and All progress | done |
+| M6 | Practice tab (setup) | |
+| M7 | Drill question, feedback, flag sheet | done |
+| M8 | Cards setup and flashcard | done |
+| M9 | Mock in progress and results | done |
+| M10 | Packs and Welcome | done |
+| M11 | Shortcuts, audit, docs, version | done |
+
+**Existing tests changed because the brief changed the UI** (test, and why):
+- `src/ui/tokens.test.ts`: rewritten for the new token structure (themes, 8 accents, shape and shadow tokens). Every old text pairing is still checked, now for each accent in both themes.
+- `e2e/responsive.spec.ts` "dark mode follows the system setting": the expected dark colors are the brief's new dark palette (bg #11161D, surface #1B222B, text #E6EAEE).
+- M2: `e2e/responsive.spec.ts` and `src/ui/resilience.test.tsx`: the "History & data" screen is now "Data and sync", reached through Settings (brief §3). Test settings literals gained the three new study settings. Explanation text on that screen, the install page and the backup reminder was removed (§1).
+- M4: `e2e/responsive.spec.ts` navigation test: three tabs (Home, Cards, Practice) and a gear replace the five tabs and "More"; wider screens have the sidebar by default (brief §2). `src/ui/ui.test.tsx`: the save state is checked in Settings, since it left the header. `Header.tsx` became `Nav.tsx`.
+- M5: Home was replaced (brief §3), so its old tests were too. `weakest.test.tsx` keeps the engine cases; the section and tree cases moved to `home.test.tsx`. The cards tile tests (`cardLinks.test.tsx`, `cards.spec.ts`) were removed with the tile. `dashboard.spec.ts` was rewritten. Session history moved to All progress (`sync`, `migrate`, `upgrade`, `app`, `welcome`, `mock-sections` specs; `mockSections.test.tsx`). The study-bank shortcut moved to Practice (`studyBank`, `origins`, `drillSetupCombined`, `ui` tests). `flows.ts` checks the recap and mastery map. `sync.spec.ts` now waits for "Merged" before leaving the screen.
+- M5 choices: the goal and streak count every pack on the device. "Retry N" and a topic tap start the drill directly. The exam countdown is kept as one line in the goal card (the brief does not list it).
+- M6: no existing test changed. The brief does not list the question count, "Questions from", "Which ones" or "Hide flagged" controls; they are kept below the topic list so nothing is lost. Every mock is now timed; the checkbox only hides the countdown.
+- M7: the numbered boxes, the key hints and the Previous button are gone (brief §1, §3); the chips are in a list behind the progress bar and the arrow keys still work. `drillNav`, `drill-layout` and `studyBank` tests follow; `ui` and `code.spec.ts` open "Why not …?" before checking a collapsed explanation; "Incorrect" became "Not quite — it's X" (`flows.ts`, `ui.test.tsx`); related-card link text changed (`cardLinks.test.tsx`).
+- M8: the card setup is a due card, filter chips and box bars (brief §3); "Due only" is the stepper at 0 and "Cram" is "Study all". The per-topic card tree went, so its tests did too (`setupTree`, `topic-tree.spec.ts`); `cards.test.tsx` and `cards.spec.ts` follow. "Fill in the blank" is now "Fill the blank". The brief's "Write it" type does not exist in the pack format, so no chip for it; "Diagram" keeps one.
+- M9: no Flag button during an exam (brief §3, plan Q14). The score reads "X of Y correct" (`mockSections.test.tsx`, `app.spec.ts`, `mock-sections.spec.ts`), the exam header no longer says how many questions in words (`resilience.test.tsx`), and results are full screen with missed answers first instead of filter tabs.
+- M10: pack import moved from Data and sync to Manage packs (`flows.ts`, `welcome`, `offline`, `upgrade` specs; `resilience.test.tsx`). Reset progress is remembered as `packResets` in the progress and cards documents (additive, no version bump; a v3.0 app drops the field, plan Q4). The import date is device-local, so packs imported before v3.1 show only their version.
+- M11: the card summary says "Schedule unchanged" (`cards.spec.ts`). The Flags and Install help intros were removed. The Merge / Replace descriptions in sync import stay, because they warn about data changes.

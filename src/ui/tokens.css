@@ -1,42 +1,49 @@
 /*
- * Design tokens: every color the app uses lives here (a unit test fails on any
- * hex color elsewhere in the UI). Light values are the approved v1 palette.
- * Dark mode is a token swap, derived for the same hues and checked for contrast
- * (WCAG AA, 4.5:1 for text) by src/ui/tokens.test.ts.
+ * Design tokens: every color, corner and shadow the app uses lives here (a unit test fails on any hex color
+ * elsewhere in the UI). The look is chosen by attributes on <html> (src/ui/appearance.ts):
+ *   data-theme    light | dark       (System is resolved to one of these before first paint)
+ *   data-accent   green (default) | teal | blue | purple | yellow | orange | red | pink
+ *   data-corners  sharp | medium (default) | rounded
+ *   data-shadows  on | off (default)
+ * Accent tokens: --accent (fills), --on-accent (text on a fill), --accent-ink (accent text and links on surfaces),
+ * --accent-hover, --accent-tint. Progress, answer-state, streak, mark and destructive colors are fixed and
+ * never follow the accent. src/ui/tokens.test.ts checks WCAG AA for every accent in both themes.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  --bg: #f5f6f8;
+  --bg: #f3f5f7;
   --surface: #ffffff;
-  --surface-hover: #f8f9fb;
-  --surface-sunken: #f6f7f9;
-  --border: #e2e5ea;
-  --border-strong: #cbd2da;
-  --divider: #edeff2;
-  --text: #1b2430;
-  --text-2: #3d4756;
-  --muted: #4a5565;
+  --surface-hover: #f8fafb;
+  --surface-sunken: #f8fafb;
+  --border: #e3e7eb;
+  --border-strong: #c9d0d7;
+  --divider: #edf0f3;
+  --text: #16202a;
+  --text-2: #3a4651;
+  --muted: #5b6672;
 
-  --accent: #0b5c6b;
-  --accent-hover: #08414c;
-  --accent-tint: #e8f1f2;
-  --accent-soft: #d7ecee;
+  /* Default accent ("Icon green"). The other presets are below. */
+  --accent: #2f7a57;
+  --accent-hover: #245f44;
+  --accent-tint: #e8f4ee;
+  --accent-ink: #2f7a57;
   --on-accent: #ffffff;
 
-  --correct: #177245;
-  --correct-tint: #eaf5ee;
-  --correct-soft: #f4faf6;
-  --correct-chip: #e3f2e9;
-  --correct-ink: #155d38;
+  /* Answer states (fixed). */
+  --correct: #2e7d4f;
+  --correct-tint: #f0f8f3;
+  --correct-soft: #f7fbf9;
+  --correct-chip: #e1f1e8;
+  --correct-ink: #1f5e3a;
 
   --incorrect: #c2410c;
-  --incorrect-tint: #fff1ea;
-  --incorrect-soft: #fff8f4;
-  --incorrect-chip: #fdece3;
+  --incorrect-tint: #fff5f0;
+  --incorrect-soft: #fff9f6;
+  --incorrect-chip: #fde4d6;
   --incorrect-ink: #9a3412;
 
-  --warn: #b7791f;
+  --warn: #b45309;
   --warn-tint: #fbebc8;
   --warn-soft: #fff4e5;
   --warn-line: #f3d4a8;
@@ -45,60 +52,242 @@
   --practice-tint: #f3eef8;
   --practice-ink: #5b3a7a;
 
-  --chip: #eef0f4;
+  /* Progress (fixed): goal bars, section and module bars, the mastery map. */
+  --progress-strong: #2f7a57;
+  --progress-ok: #a9d8bf;
+  --progress-weak: #e8833a;
+  --progress-weak-ink: #9a3412;
+  --progress-none: #eef1f4;
+  --progress-none-line: #c9d0d7;
+
+  --streak: #9a3412;
+  --mark-dot: #b45309;
+  --destructive: #b91c1c;
+
+  /* "Again" on a flashcard: light orange. */
+  --again-bg: #fff4ec;
+  --again-line: #f1c3a0;
+  --again-ink: #9a3412;
+
+  --chip: #eef1f4;
+  /* The track behind a segmented control. */
+  --track: #e6eaee;
+  /* The accent presets as shown in Settings (the fill of each). */
+  --swatch-green: #2f7a57;
+  --swatch-teal: #0e5c66;
+  --swatch-blue: #1d4ed8;
+  --swatch-purple: #6d28d9;
+  --swatch-yellow: #eab308;
+  --swatch-orange: #c2410c;
+  --swatch-red: #b91c1c;
+  --swatch-pink: #be185d;
   /* Figures stay on white in both themes: pack images are drawn for a light page. */
   --figure-bg: #ffffff;
-  --backdrop: rgba(27, 36, 48, 0.45);
+  --backdrop: rgba(22, 32, 42, 0.45);
   --shadow: rgba(0, 0, 0, 0.2);
+  --shadow-card-on: 0 1px 2px rgba(22, 32, 42, 0.06), 0 6px 16px rgba(22, 32, 42, 0.06);
 
+  /* Shape. Pills are always fully rounded (99px). Medium corners are the default. */
   --radius-card: 14px;
   --radius-btn: 12px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+  --radius-sheet: 20px;
+  /* Shadows off: a 1px border. On: a transparent border and a soft shadow. */
+  --card-border: var(--border);
+  --card-shadow: none;
   --tabbar-h: 60px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #10151b;
-    --surface: #182029;
-    --surface-hover: #1f2933;
-    --surface-sunken: #121920;
-    --border: #2b3540;
-    --border-strong: #3d4956;
-    --divider: #24303b;
-    --text: #e7ecf1;
-    --text-2: #c8d0d9;
-    --muted: #9ba7b4;
+:root[data-theme='dark'] {
+  color-scheme: dark;
 
-    --accent: #5bbccc;
-    --accent-hover: #7dccd8;
-    --accent-tint: #15343b;
-    --accent-soft: #0e2b31;
-    --on-accent: #0b1e22;
+  --bg: #11161d;
+  --surface: #1b222b;
+  --surface-hover: #222b35;
+  --surface-sunken: #151b22;
+  --border: #2a333d;
+  --border-strong: #3a4450;
+  --divider: #252d36;
+  --text: #e6eaee;
+  --text-2: #c3cbd3;
+  --muted: #9aa4ae;
 
-    --correct: #4cc38a;
-    --correct-tint: #12281e;
-    --correct-soft: #10221a;
-    --correct-chip: #173426;
-    --correct-ink: #86dcae;
+  --accent: #5fc795;
+  --accent-hover: #79d0a7;
+  --accent-tint: #263c3c;
+  --accent-ink: #5fc795;
+  --on-accent: #0b1118;
 
-    --incorrect: #f08a5d;
-    --incorrect-tint: #321c13;
-    --incorrect-soft: #2a1811;
-    --incorrect-chip: #3d2217;
-    --incorrect-ink: #ffb495;
+  --correct: #4cc38a;
+  --correct-tint: #12281e;
+  --correct-soft: #10221a;
+  --correct-chip: #173426;
+  --correct-ink: #86dcae;
 
-    --warn: #e2aa4c;
-    --warn-tint: #33270f;
-    --warn-soft: #2b210d;
-    --warn-line: #5a4417;
-    --warn-ink: #f4d08e;
+  --incorrect: #f08a5d;
+  --incorrect-tint: #321c13;
+  --incorrect-soft: #2a1811;
+  --incorrect-chip: #3d2217;
+  --incorrect-ink: #ffb495;
 
-    --practice-tint: #2a2236;
-    --practice-ink: #d4bdf0;
+  --warn: #e2aa4c;
+  --warn-tint: #33270f;
+  --warn-soft: #2b210d;
+  --warn-line: #5a4417;
+  --warn-ink: #f4d08e;
 
-    --chip: #25303b;
-    --figure-bg: #ffffff;
-    --backdrop: rgba(0, 0, 0, 0.6);
-    --shadow: rgba(0, 0, 0, 0.5);
-  }
+  --practice-tint: #2a2236;
+  --practice-ink: #d4bdf0;
+
+  --progress-strong: #5fc795;
+  --progress-ok: #2c6b4e;
+  --progress-weak: #e8833a;
+  --progress-weak-ink: #f59e66;
+  --progress-none: #252d36;
+  --progress-none-line: #3a4450;
+
+  --streak: #f59e66;
+  --mark-dot: #e2aa4c;
+  --destructive: #f08a8a;
+
+  --again-bg: #3a2418;
+  --again-line: #6b4228;
+  --again-ink: #f59e66;
+
+  --chip: #25303b;
+  --track: #252d36;
+  --swatch-green: #5fc795;
+  --swatch-teal: #1cb6ca;
+  --swatch-blue: #819eee;
+  --swatch-purple: #b490eb;
+  --swatch-yellow: #eab308;
+  --swatch-orange: #f47a48;
+  --swatch-red: #ec7f7f;
+  --swatch-pink: #ee77a8;
+  --figure-bg: #ffffff;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --shadow-card-on: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-corners='sharp'] {
+  --radius-card: 5px;
+  --radius-btn: 4px;
+  --radius-sm: 3px;
+  --radius-xs: 2px;
+  --radius-sheet: 6px;
+}
+
+:root[data-corners='rounded'] {
+  --radius-card: 22px;
+  --radius-btn: 19px;
+  --radius-sm: 16px;
+  --radius-xs: 10px;
+  --radius-sheet: 26px;
+}
+
+:root[data-shadows='on'] {
+  --card-border: transparent;
+  --card-shadow: var(--shadow-card-on);
+}
+
+/* Accent presets. Light first, then each one's dark version (a brighter variant that keeps AA). */
+:root[data-accent='teal'] {
+  --accent: #0e5c66;
+  --accent-hover: #093c42;
+  --accent-tint: #ecf2f3;
+  --accent-ink: #0e5c66;
+  --on-accent: #ffffff;
+}
+:root[data-accent='blue'] {
+  --accent: #1d4ed8;
+  --accent-hover: #1841b4;
+  --accent-tint: #edf1fc;
+  --accent-ink: #1d4ed8;
+  --on-accent: #ffffff;
+}
+:root[data-accent='purple'] {
+  --accent: #6d28d9;
+  --accent-hover: #5b20b8;
+  --accent-tint: #f3eefc;
+  --accent-ink: #6d28d9;
+  --on-accent: #ffffff;
+}
+:root[data-accent='yellow'] {
+  --accent: #eab308;
+  --accent-hover: #ca9a06;
+  --accent-tint: #fdf9eb;
+  --accent-ink: #854d0e;
+  --on-accent: #16202a;
+}
+:root[data-accent='orange'] {
+  --accent: #c2410c;
+  --accent-hover: #9c340a;
+  --accent-tint: #faf0ec;
+  --accent-ink: #c2410c;
+  --on-accent: #ffffff;
+}
+:root[data-accent='red'] {
+  --accent: #b91c1c;
+  --accent-hover: #961717;
+  --accent-tint: #f9eded;
+  --accent-ink: #b91c1c;
+  --on-accent: #ffffff;
+}
+:root[data-accent='pink'] {
+  --accent: #be185d;
+  --accent-hover: #9a134b;
+  --accent-tint: #faedf2;
+  --accent-ink: #be185d;
+  --on-accent: #ffffff;
+}
+:root[data-theme='dark'][data-accent='teal'] {
+  --accent: #1cb6ca;
+  --accent-hover: #28cce1;
+  --accent-tint: #1b3a44;
+  --accent-ink: #1cb6ca;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='blue'] {
+  --accent: #819eee;
+  --accent-hover: #a0b6f2;
+  --accent-tint: #2b364a;
+  --accent-ink: #819eee;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='purple'] {
+  --accent: #b490eb;
+  --accent-hover: #c8aef0;
+  --accent-tint: #33344a;
+  --accent-ink: #b490eb;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='yellow'] {
+  --accent: #eab308;
+  --accent-hover: #f7c31e;
+  --accent-tint: #3c3925;
+  --accent-ink: #eab308;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='orange'] {
+  --accent: #f47a48;
+  --accent-hover: #f6926a;
+  --accent-tint: #3e3030;
+  --accent-ink: #f47a48;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='red'] {
+  --accent: #ec7f7f;
+  --accent-hover: #f19e9e;
+  --accent-tint: #3c3138;
+  --accent-ink: #ec7f7f;
+  --on-accent: #0b1118;
+}
+:root[data-theme='dark'][data-accent='pink'] {
+  --accent: #ee77a8;
+  --accent-hover: #f297bc;
+  --accent-tint: #3d303f;
+  --accent-ink: #ee77a8;
+  --on-accent: #0b1118;
 }

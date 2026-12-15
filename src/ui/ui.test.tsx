@@ -48,9 +48,13 @@ describe('drill', () => {
 
     fireEvent.keyDown(window, { key: 'c' });
     const fb = await screen.findByTestId('feedback');
-    expect(fb.textContent).toContain('Why A');
-    expect(fb.textContent).toContain('Why D');
-    expect(screen.getByRole('status').textContent).toMatch(q.options[2].correct ? /Correct/ : /Incorrect/);
+    // Only the chosen and the correct option explain themselves, until "Why not …?". The question is
+    // drawn at random, so which option is correct varies from run to run.
+    const explained = () => [...fb.querySelectorAll('.option')].map((o) => o.querySelector('.why')?.textContent ?? null);
+    expect(explained()).toEqual(q.options.map((o) => (o.key === 'C' || o.correct ? `Why ${o.key}` : null)));
+    fireEvent.click(screen.getByRole('button', { name: /^Why not/ }));
+    expect(explained()).toEqual(q.options.map((o) => `Why ${o.key}`));
+    expect(screen.getByRole('status').textContent).toMatch(q.options[2].correct ? /Correct/ : /Not quite/);
 
     await waitFor(async () => expect((await progressOf(store)).attempts).toHaveLength(1));
     const a = (await progressOf(store)).attempts[0];
@@ -72,7 +76,7 @@ describe('drill', () => {
       expect(p.sessions[0].endedAt).not.toBeNull();
       expect(p.attempts).toHaveLength(1);
     });
-    expect(await screen.findAllByTestId('session-row')).toHaveLength(1);
+    expect((await screen.findByTestId('last-session')).textContent).toContain('of 1 correct');
   });
 
   it('flags a question from the drill', async () => {
@@ -174,7 +178,9 @@ describe('saving on this device (no data folder)', () => {
     renderApp(makePack({ a: 3 }));
     expect(await screen.findByText('Welcome back')).toBeInTheDocument();
     expect(screen.queryByText(/data folder/i)).toBeNull();
-    expect(screen.getByTestId('save-status').textContent).toBe('Saved on this device');
+    // The save state lives in Settings (brief §2), not in the header.
+    act(() => void (window.location.hash = '#/settings'));
+    await waitFor(() => expect(screen.getByTestId('save-status').textContent).toContain('Saved on this device'));
   });
 
   it('I-2: data saved by a newer app version shows an update message and is left untouched', async () => {

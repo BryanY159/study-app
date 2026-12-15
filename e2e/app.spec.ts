@@ -60,7 +60,7 @@ test('mock exam starts with the blueprint question count', async ({ page }, info
   if (info.project.name === 'phone') await page.getByRole('button', { name: 'All questions' }).click();
   await page.getByRole('button', { name: 'Submit exam' }).click();
   await page.getByRole('button', { name: 'Yes, submit' }).click();
-  await expect(page.getByTestId('mock-score')).toContainText(`/ ${expected}`);
+  await expect(page.getByTestId('mock-score')).toContainText(`of ${expected} correct`);
   expect(errors).toEqual([]);
 });
 
@@ -68,8 +68,9 @@ test('sync export works and an answer survives a reload (IndexedDB)', async ({ p
   await offline(page);
   await drillFlow(page, APP);
   await page.reload();
-  await page.goto(APP + '#/data');
+  await page.goto(APP + '#/progress');
   await expect(page.getByText('Drill · 1 topic').first()).toBeVisible();
+  await page.goto(APP + '#/data');
   await page.getByRole('button', { name: 'Export sync file' }).click();
   await page.getByRole('textbox', { name: 'Device name' }).fill('Laptop');
   const download = page.waitForEvent('download');
