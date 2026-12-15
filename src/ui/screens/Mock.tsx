@@ -174,7 +174,7 @@ export function MockStart() {
 }
 
 export function MockRun() {
-  const { ix, progress, updateProgress, packs, setActivePack } = useApp();
+  const { ix, progress, updateProgress, packs, setActivePack, packName } = useApp();
   const saved = progress.activeMock;
   const samePack = !saved || !ix || saved.packId === ix.pack.packId;
   const repaired = saved && ix && samePack ? repairActiveMock(saved, ix) : saved;
@@ -239,7 +239,7 @@ export function MockRun() {
     return (
       <main className="page narrow">
         <div className="card stack" data-testid="mock-other-pack">
-          <p>This exam in progress uses another question pack{other ? ` (${other.title})` : ''}.</p>
+          <p>This exam in progress uses another question pack{other ? ` (${packName(other)})` : ''}.</p>
           <div className="row">
             {other && (
               <button type="button" className="btn primary" onClick={() => setActivePack(other.packId)}>

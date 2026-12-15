@@ -47,7 +47,7 @@ function Gear({ path, label }: { path: string; label?: boolean }) {
 
 /** The pack name with ⌄; opens the "Your packs" sheet. Without a pack it is just the app name. */
 function PackSwitch() {
-  const { ix } = useApp();
+  const { ix, packName } = useApp();
   const [open, setOpen] = useState(false);
   if (!ix) {
     return (
@@ -56,13 +56,14 @@ function PackSwitch() {
       </a>
     );
   }
+  const name = packName(ix.pack);
   return (
     <>
-      <button type="button" className="pack-switch" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button type="button" className="pack-switch" title={name} aria-label={name} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <span className="pack-badge" aria-hidden="true">
-          {packBadge(ix.pack.title)}
+          {packBadge(name)}
         </span>
-        <span className="pack-name">{ix.pack.title}</span>
+        <span className="pack-name">{name}</span>
         <span aria-hidden="true">⌄</span>
       </button>
       {open && <Switcher onClose={() => setOpen(false)} />}
@@ -71,7 +72,7 @@ function PackSwitch() {
 }
 
 export function Switcher({ onClose }: { onClose: () => void }) {
-  const { packs, ix, cards, progress, setActivePack, now } = useApp();
+  const { packs, ix, cards, progress, setActivePack, now, packName } = useApp();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -94,6 +95,7 @@ export function Switcher({ onClose }: { onClose: () => void }) {
               ref={i === 0 ? first : undefined}
               type="button"
               className="pack-row"
+              title={packName(p)}
               aria-current={current ? 'true' : undefined}
               onClick={() => {
                 if (!current) setActivePack(p.packId);
@@ -101,10 +103,10 @@ export function Switcher({ onClose }: { onClose: () => void }) {
               }}
             >
               <span className="pack-badge" aria-hidden="true">
-                {packBadge(p.title)}
+                {packBadge(packName(p))}
               </span>
               <span className="pack-info">
-                <strong>{p.title}</strong>
+                <strong className="two-lines">{packName(p)}</strong>
                 <span className="small muted">
                   {n(p.questions.length)} questions · {n(cardsOf(p).length)} cards · {n(d.due + d.newToday)} due
                 </span>

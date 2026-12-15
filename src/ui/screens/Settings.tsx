@@ -21,7 +21,7 @@ export function ago(iso: string | undefined, now: Date): string {
 
 export function Settings() {
   const app = useApp();
-  const { appearance, setAppearance, progress, updateSettings, meta, importPack, now } = app;
+  const { appearance, setAppearance, progress, updateSettings, meta, importPack, packName, now } = app;
   const s = progress.settings;
   const packInput = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -30,7 +30,7 @@ export function Settings() {
   const onPack = async (file: File | undefined) => {
     if (!file) return;
     const r = await importPack(await file.text());
-    setMsg(r.ok ? { kind: 'ok', text: `Imported “${r.pack.title}” v${r.pack.version} (${r.pack.questions.length} questions).` } : { kind: 'error', text: r.error });
+    setMsg(r.ok ? { kind: 'ok', text: `Imported “${packName(r.pack)}” v${r.pack.version} (${r.pack.questions.length} questions).` } : { kind: 'error', text: r.error });
     if (packInput.current) packInput.current.value = '';
   };
 

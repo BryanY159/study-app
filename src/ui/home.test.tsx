@@ -38,11 +38,11 @@ const grouped = () => makePack({ alpha: 4, beta: 4 }, { moduleGroups: [{ id: 'g1
 const attempts = [answer('q-alpha-0001', false, 1), answer('q-alpha-0002', false, 2), answer('q-alpha-0003', true, 3), answer('q-beta-0001', true, 4)];
 
 describe('Home', () => {
-  it('has no start buttons; shows the goal, streak and empty mastery map before any answer', async () => {
+  it('has no start buttons; shows the goal (no zero streak) and empty mastery map before any answer', async () => {
     await open(makePack({ a: 2, b: 2 }));
     expect(screen.queryByRole('link', { name: /Start|Take a mock/ })).toBeNull();
     expect(screen.getByTestId('goal').textContent).toContain('0/20');
-    expect(screen.getByTestId('streak').textContent).toBe('0-day streak');
+    expect(screen.queryByTestId('streak')).toBeNull();
     expect(screen.queryByTestId('last-session')).toBeNull();
     expect(screen.queryByTestId('topics')).toBeNull();
     expect(within(screen.getByTestId('mastery')).getByRole('button', { name: 'a topic: not yet' })).toBeTruthy();
@@ -85,5 +85,35 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'alpha topic: 33%' }).textContent).toContain('3 of 4');
     expect(window.localStorage.getItem('study-ui:tree:progress:test-pack')).toBe('["alpha"]');
     expect(screen.getAllByTestId('session-row')).toHaveLength(1);
+  });
+});
+
+describe('Mastery map', () => {
+  it('a module folds away from its name, and the pack remembers it', async () => {
+    await open(grouped(), { attempts, sessions: [session()] });
+    const map = () => screen.getByTestId('mastery');
+    const alpha = () => within(map()).getByRole('button', { name: 'ALPHA' });
+    expect(alpha().getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(alpha());
+    expect(within(map()).queryByRole('button', { name: /^alpha topic/ })).toBeNull();
+    expect(within(map()).getByRole('button', { name: /^beta topic/ })).toBeTruthy();
+    expect(window.localStorage.getItem('study-ui:tree:mastery-folded:test-pack')).toBe('["alpha"]');
+    cleanup();
+    await open(grouped());
+    expect(alpha().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('a square names its topic and score on hover or focus, and drills it', async () => {
+    await open(grouped(), { attempts, sessions: [session()] });
+    const square = within(screen.getByTestId('mastery')).getByRole('button', { name: 'alpha topic: 33%' });
+    expect(square.textContent).toBe('');
+    fireEvent.focus(square);
+    expect(document.querySelector('.tooltip')?.textContent).toBe('alpha topic: 33%');
+    fireEvent.blur(square);
+    expect(document.querySelector('.tooltip')).toBeNull();
+    fireEvent.mouseEnter(square);
+    expect(document.querySelector('.tooltip')).toBeTruthy();
+    fireEvent.click(square);
+    await screen.findByTestId('drill-position');
   });
 });

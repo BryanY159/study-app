@@ -346,3 +346,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 - M9: no Flag button during an exam (brief §3, plan Q14). The score reads "X of Y correct" (`mockSections.test.tsx`, `app.spec.ts`, `mock-sections.spec.ts`), the exam header no longer says how many questions in words (`resilience.test.tsx`), and results are full screen with missed answers first instead of filter tabs.
 - M10: pack import moved from Data and sync to Manage packs (`flows.ts`, `welcome`, `offline`, `upgrade` specs; `resilience.test.tsx`). Reset progress is remembered as `packResets` in the progress and cards documents (additive, no version bump; a v3.0 app drops the field, plan Q4). The import date is device-local, so packs imported before v3.1 show only their version.
 - M11: the card summary says "Schedule unchanged" (`cards.spec.ts`). The Flags and Install help intros were removed. The Merge / Replace descriptions in sync import stay, because they warn about data changes.
+
+## v3.1.1
+
+Pack display names (`meta.packNames`, device-only), two-line pack names in the sidebar and switcher, a mastery map of squares with tooltips and foldable modules, and no zero-day streak. Existing test changed: `home.test.tsx` (the streak is now hidden at 0).

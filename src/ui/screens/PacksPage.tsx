@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { cardsOf, type Pack } from '../../pack/schema';
 import { useApp } from '../../state/AppProvider';
+import { RenameDialog } from '../components/RenameDialog';
 import { packBadge } from '../packSummary';
 
 /** Settings › Manage packs: switch, update, reset or remove each pack, and import new ones. */
 export function PacksPage() {
-  const { packs, ix, importPack, meta } = useApp();
+  const { packs, ix, importPack, meta, packName } = useApp();
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -14,7 +15,7 @@ export function PacksPage() {
     const r = await importPack(await file.text());
     setMsg(
       r.ok
-        ? { kind: 'ok', text: `Imported “${r.pack.title}” v${r.pack.version} (${r.pack.questions.length} questions)${r.replaced !== null ? `, replacing v${r.replaced}. Your progress carries over.` : '.'}` }
+        ? { kind: 'ok', text: `Imported “${packName(r.pack)}” v${r.pack.version} (${r.pack.questions.length} questions)${r.replaced !== null ? `, replacing v${r.replaced}. Your progress carries over.` : '.'}` }
         : { kind: 'error', text: r.error },
     );
     if (input.current) input.current.value = '';
@@ -41,8 +42,10 @@ export function PacksPage() {
 }
 
 function PackCard({ pack, current, imported, onImportNewer }: { pack: Pack; current: boolean; imported?: string; onImportNewer: () => void }) {
-  const { setActivePack, resetPack, removePack } = useApp();
+  const { setActivePack, resetPack, removePack, packName, renamePack, meta } = useApp();
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const name = packName(pack);
   const act = (fn: () => void) => () => {
     setOpen(false);
     fn();
@@ -51,10 +54,10 @@ function PackCard({ pack, current, imported, onImportNewer }: { pack: Pack; curr
   return (
     <section className="card pack-card" data-testid="pack-card">
       <span className="pack-badge" aria-hidden="true">
-        {packBadge(pack.title)}
+        {packBadge(name)}
       </span>
       <div className="pack-info">
-        <h2>{pack.title}</h2>
+        <h2>{name}</h2>
         <span className="small muted">
           {pack.questions.length.toLocaleString('en')} questions · {cardsOf(pack).length.toLocaleString('en')} cards
         </span>
@@ -64,7 +67,7 @@ function PackCard({ pack, current, imported, onImportNewer }: { pack: Pack; curr
         </span>
       </div>
       {current && <span className="chip accent">In use</span>}
-      <button type="button" className="icon-btn" aria-label={`Actions for ${pack.title}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="icon-btn" aria-label={`Actions for ${name}`} aria-expanded={open} onClick={() => setOpen(!open)}>
         ⋯
       </button>
       {open && (
@@ -74,13 +77,16 @@ function PackCard({ pack, current, imported, onImportNewer }: { pack: Pack; curr
               Switch to this pack
             </button>
           )}
+          <button type="button" onClick={act(() => setRenaming(true))}>
+            Rename
+          </button>
           <button type="button" onClick={act(onImportNewer)}>
             Import newer version
           </button>
           <button
             type="button"
             onClick={act(() => {
-              if (window.confirm(`Reset progress for “${pack.title}”? Answers, sessions and card boxes are deleted. Flags stay.`)) resetPack(pack.packId);
+              if (window.confirm(`Reset progress for “${name}”? Answers, sessions and card boxes are deleted. Flags stay.`)) resetPack(pack.packId);
             })}
           >
             Reset progress
@@ -89,12 +95,23 @@ function PackCard({ pack, current, imported, onImportNewer }: { pack: Pack; curr
             type="button"
             className="destructive"
             onClick={act(() => {
-              if (window.confirm(`Remove “${pack.title}” from this device? Progress, flags and card boxes stay, and come back if you import it again.`)) void removePack(pack.packId);
+              if (window.confirm(`Remove “${name}” from this device? Progress, flags and card boxes stay, and come back if you import it again.`)) void removePack(pack.packId);
             })}
           >
             Remove pack
           </button>
         </div>
+      )}
+      {renaming && (
+        <RenameDialog
+          name={name}
+          renamed={!!meta.packNames?.[pack.packId]}
+          onClose={() => setRenaming(false)}
+          onSave={(next) => {
+            renamePack(pack, next);
+            setRenaming(false);
+          }}
+        />
       )}
     </section>
   );

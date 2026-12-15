@@ -46,6 +46,8 @@ export interface Meta {
   legacyMigratedAt?: string;
   /** packId → ISO time its current version was imported on this device. */
   packImportedAt?: Record<string, string>;
+  /** packId → the name shown for that pack on this device. The pack and its progress are unchanged. */
+  packNames?: Record<string, string>;
   /** How the app looks on this device (theme, accent, corners, shadows, laptop navigation, icon). Never synced. */
   appearance?: Partial<Record<'theme' | 'accent' | 'corners' | 'shadows' | 'laptopNav' | 'icon', unknown>>;
 }
