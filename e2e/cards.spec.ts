@@ -91,7 +91,7 @@ test('every size: rate a card and finish via End session; reduced motion turns t
   await page.getByRole('button', { name: /^Got it/ }).click();
   await page.getByRole('button', { name: 'End session' }).click();
   await expect(page.getByTestId('card-summary')).toBeVisible();
-  await expect(page.getByText('Practice session: the schedule was not changed.')).toBeVisible();
+  await expect(page.getByText('Schedule unchanged')).toBeVisible();
   await context.close();
 });
 

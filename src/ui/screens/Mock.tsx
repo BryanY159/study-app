@@ -1,3 +1,4 @@
+import { useShortcuts } from '../useShortcuts';
 import { PracticeSwitch } from '../components/PracticeSwitch';
 import { sessionScore } from '../../engine/progress';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -219,22 +220,18 @@ export function MockRun() {
     [qid, patch],
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (gridOpen || !m || !q || e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key.toUpperCase();
-      const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
-      const key = byNumber ?? (/^[A-E]$/.test(k) ? k : null);
-      if (key && q.options.some((o) => o.key === key)) pick(key);
-      else if (e.key === 'ArrowRight' || e.key === 'Enter') go(m.current + 1);
-      else if (e.key === 'ArrowLeft') go(m.current - 1);
-      else if (k === 'M') toggleMark();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [m, q, pick, go, toggleMark, gridOpen]);
+  useShortcuts((e) => {
+    if (gridOpen || !m || !q) return;
+    const k = e.key.toUpperCase();
+    const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
+    const key = byNumber ?? (/^[A-E]$/.test(k) ? k : null);
+    if (key && q.options.some((o) => o.key === key)) pick(key);
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') go(m.current + 1);
+    else if (e.key === 'ArrowLeft') go(m.current - 1);
+    else if (k === 'M') toggleMark();
+    else return;
+    e.preventDefault();
+  });
 
   if (!ix) return <Welcome />;
   if (saved && !samePack) {

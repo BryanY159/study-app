@@ -13,7 +13,7 @@ Live site: https://bryany159.github.io/study-app/
   in the repo is a synthetic test fixture, [`test/fixtures/sample-pack.json`](test/fixtures/sample-pack.json),
   about an invented subject.
 - Real packs live elsewhere (a private repo). On each device, you open the site and
-  import a pack with **History & data → Import pack…**. The pack is stored in that
+  import a pack with **Settings → Manage packs → Import a pack**. The pack is stored in that
   browser only.
 - A CI leak guard ([`scripts/leak-guard.ts`](scripts/leak-guard.ts)) fails the build if a pack file,
   a non-fixture pack ID, a large file, or a slide/transcript/image file type appears.
@@ -22,14 +22,14 @@ Live site: https://bryany159.github.io/study-app/
 
 1. Open the site in Chrome, Edge or Safari. **Install it** to use it offline: on
    iPhone/iPad, Safari → Share → Add to Home Screen; on a laptop, the install icon in
-   Chrome or Edge. The **Install help** page (History & data, or More on a phone)
+   Chrome or Edge. **Settings → Help → Add to Home Screen**
    shows the steps for your device.
-2. On the welcome screen (or **History & data → Import pack…**) choose a pack `.json` file.
+2. On the welcome screen (or **Settings → Manage packs**) choose a pack `.json` file.
 3. Use **Cards** for flashcards (spaced repetition, five boxes, capped so every card
-   comes round before the exam), **Drill** to practise by topic, or **Mock exam** for a
-   timed run. After a wrong drill answer the app offers the related cards.
+   comes round before the exam), or **Practice** to drill by topic or sit a
+   timed mock exam. After a wrong drill answer the app offers the related cards.
 4. Progress and flags are saved on this device (IndexedDB). To back them up or use
-   another device, **History & data → Export sync file** saves one file (on an
+   another device, **Settings → Data and sync → Export sync file** saves one file (on an
    iPhone or iPad it opens the Share sheet). On the other device, **Import sync
    file…** with **Merge** adds what's new; **Replace** makes that device's data
    the file's (a safety copy is saved first). Flashcard progress travels in the same

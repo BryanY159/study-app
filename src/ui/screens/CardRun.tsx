@@ -1,3 +1,4 @@
+import { useShortcuts } from '../useShortcuts';
 import { plainPreview } from '../../pack/richText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, INTERVAL_DAYS, localDay, nextBox, requeueAgain, type Rating } from '../../engine/leitner';
@@ -70,29 +71,25 @@ export function CardRun() {
     setCardRun(run ? { ...run, queue: run.queue.slice(0, run.pos), flipped: false } : null);
   }, [run, setCardRun]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (flagOpen || !card || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!run?.flipped && (e.key === ' ' || e.key === 'Enter')) {
-        e.preventDefault();
-        flip();
-      } else if (run?.flipped && (e.key === '1' || e.key === 'ArrowLeft')) {
-        e.preventDefault();
-        rate('again');
-      } else if (run?.flipped && (e.key === '2' || e.key === 'ArrowRight')) {
-        e.preventDefault();
-        rate('got-it');
-      } else if (['u', 'z'].includes(e.key.toLowerCase()) && last) {
-        e.preventDefault();
-        undo();
-      } else if (e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        setFlagOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [card, run?.flipped, flagOpen, flip, rate, undo, last]);
+  useShortcuts((e) => {
+    if (flagOpen || !card) return;
+    if (!run?.flipped && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      flip();
+    } else if (run?.flipped && (e.key === '1' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      rate('again');
+    } else if (run?.flipped && (e.key === '2' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      rate('got-it');
+    } else if (['u', 'z'].includes(e.key.toLowerCase()) && last) {
+      e.preventDefault();
+      undo();
+    } else if (e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      setFlagOpen(true);
+    }
+  });
 
   if (!ix || !run) {
     return (
@@ -306,7 +303,7 @@ function CardSummary({ run }: { run: CardRunState }) {
           </p>
         </section>
       )}
-      {run.mode === 'cram' && <p className="muted">Practice session: the schedule was not changed.</p>}
+      {run.mode === 'cram' && <p className="muted">Schedule unchanged</p>}
       <div className="row">
         <a
           className="btn primary"

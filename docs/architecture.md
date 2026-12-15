@@ -122,9 +122,9 @@ gives each section a "Drill this section" link (`#/drill?topics=…`, every topi
 section's modules). The scores come from `src/engine/sections.ts` (`scoreSections`,
 `weakestSectionIndex`). They are saved on the session as an optional `sectionScores`
 (`[{ name, correct, total }]`, same document version, so older data loads unchanged), and
-show under the session in Home's recent sessions and in History & data. Sessions without saved
+show under the session in All progress (`#/progress`). Sessions without saved
 scores (taken before this existed) are scored from the pack when opened. Packs without
-sections show the results screen as before. No `@study/pack` export changed in v2.2.0.
+sections show module bars instead. No `@study/pack` export changed in v2.2.0.
 
 ## Topic tree
 
@@ -147,6 +147,11 @@ shows module → topic; modules in no group follow the groups at the top level.
   - **progress**: attempts, sessions, settings and an active mock;
   - **flags** (v3);
   - **cards**: flashcard progress.
+- **Settings:** study settings (goals, timer default) live in `progress.settings`. Appearance
+  (theme, accent, corners, shadows, laptop navigation, icon) is device-local in `meta`, mirrored
+  in `localStorage` for the first paint, and never synced.
+- **Reset progress** records `packResets[packId]` in the progress and cards documents; every
+  merge drops older entries again (`src/storage/reset.ts`). **Remove pack** deletes only the pack.
 
   `MAX_DOC_VERSION` holds the highest version this app reads for each document.
 - **Everything is in IndexedDB** (`src/storage/IdbDataStore.ts`), database
@@ -182,7 +187,7 @@ shows module → topic; modules in no group follow the groups at the top level.
   - `meta.legacyMigratedAt` records that it ran;
   - the old keys are left as they were, and nothing writes to them.
 - **`navigator.storage.persist()`** is requested on each start until granted. The
-  Data page shows the answer.
+  Data and sync page shows the answer.
 
 ## Sync file (backup and moving between devices)
 
@@ -223,30 +228,27 @@ into `dist/` as is.
 
 ## Layout and theming
 
-- **Breakpoints:**
-  - phone < 640 px;
-  - tablet 640–1023 px;
-  - laptop ≥ 1024 px, which keeps the v1 layout.
-
-  Most of it is CSS media queries. `useBreakpoint()` (`src/ui/useBreakpoint.ts`) is
-  used only where the structure differs: navigation, and the run screens' bars.
-- **Phone:**
-  - a bottom tab bar (Home · Drill · Mock · More);
-  - run screens get a sticky top bar and a bottom action bar;
-  - the mock exam's question grid is a slide-up sheet, and tables become stacked rows;
-  - text is 16 px, touch targets are ≥ 44 px, and safe areas use
-    `env(safe-area-inset-*)` and `dvh` units.
-- **Tablet:** the top nav, two-column Home, and the mock grid as a side column.
-- **Tokens:** every color is in `src/ui/tokens.css`. Dark mode is a token swap under
-  `prefers-color-scheme: dark`. `tokens.test.ts` checks WCAG AA contrast for the
-  text pairings in both themes and that no hex color appears anywhere else.
-- **Reduced motion** turns transitions and animations off. Keyboard hints show only on laptop.
+- **Breakpoints:** phone < 640 px; tablet 640–1023 px; laptop ≥ 1024 px. Most of it is CSS
+  media queries. `useBreakpoint()` (`src/ui/useBreakpoint.ts`) is used only where the structure
+  differs: navigation and the run screens' bars.
+- **Navigation** (`components/Nav.tsx`): Home, Cards and Practice, with the pack switcher and the
+  Settings gear. A bottom tab bar on phone; a sidebar (or top bar, a setting) on larger screens.
+  Drills, card sessions, mock exams and mock results hide it.
+- **Phone:** run screens have a sticky top bar and bottom actions or sheets; text is 16 px, touch
+  targets are ≥ 44 px, and safe areas use `env(safe-area-inset-*)` and `dvh` units.
+- **Tokens:** every color, radius and shadow is in `src/ui/tokens.css`. Theme, accent, corners and
+  shadows are `data-*` attributes on `<html>` (`src/ui/appearance.ts`). `tokens.test.ts` checks WCAG
+  AA contrast for all 8 accents in both themes, and that no hex color appears anywhere else.
+- **Keyboard:** the study flows register shortcuts through `useShortcuts`, which ignores text
+  fields, open dialogs and modified keys. Key hints show only on laptop.
+- **Reduced motion** turns transitions and animations off.
 
 ## PWA (installable, offline)
 
 - **Manifest** (`src/pwa/manifest.ts`, injected by `vite-plugin-pwa`):
   standalone, with icons rendered from `public/icons/app-icon.svg` by
-  `scripts/make-icons.ts`. Maskable and Apple icons are full-bleed. `index.html`
+  `scripts/make-icons.ts`, in one set per icon choice (`scripts/icon-variants.ts`); each choice
+  has its own manifest, built by `vite.config.ts`. Maskable and Apple icons are full-bleed. `index.html`
   carries the iOS home-screen tags.
 - **Service worker** (Workbox `generateSW`) precaches the app shell: `index.html`,
   the manifest and the icons. Every entry has a content hash; an e2e test checks

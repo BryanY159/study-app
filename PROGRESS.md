@@ -331,7 +331,7 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 | M8 | Cards setup and flashcard | done |
 | M9 | Mock in progress and results | done |
 | M10 | Packs and Welcome | done |
-| M11 | Shortcuts, audit, docs, version | |
+| M11 | Shortcuts, audit, docs, version | done |
 
 **Existing tests changed because the brief changed the UI** (test, and why):
 - `src/ui/tokens.test.ts`: rewritten for the new token structure (themes, 8 accents, shape and shadow tokens). Every old text pairing is still checked, now for each accent in both themes.
@@ -345,3 +345,4 @@ Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged,
 - M8: the card setup is a due card, filter chips and box bars (brief §3); "Due only" is the stepper at 0 and "Cram" is "Study all". The per-topic card tree went, so its tests did too (`setupTree`, `topic-tree.spec.ts`); `cards.test.tsx` and `cards.spec.ts` follow. "Fill in the blank" is now "Fill the blank". The brief's "Write it" type does not exist in the pack format, so no chip for it; "Diagram" keeps one.
 - M9: no Flag button during an exam (brief §3, plan Q14). The score reads "X of Y correct" (`mockSections.test.tsx`, `app.spec.ts`, `mock-sections.spec.ts`), the exam header no longer says how many questions in words (`resilience.test.tsx`), and results are full screen with missed answers first instead of filter tabs.
 - M10: pack import moved from Data and sync to Manage packs (`flows.ts`, `welcome`, `offline`, `upgrade` specs; `resilience.test.tsx`). Reset progress is remembered as `packResets` in the progress and cards documents (additive, no version bump; a v3.0 app drops the field, plan Q4). The import date is device-local, so packs imported before v3.1 show only their version.
+- M11: the card summary says "Schedule unchanged" (`cards.spec.ts`). The Flags and Install help intros were removed. The Merge / Replace descriptions in sync import stay, because they warn about data changes.

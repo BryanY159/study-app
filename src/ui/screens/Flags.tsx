@@ -40,9 +40,6 @@ export function Flags() {
       <div className="spread">
         <div>
           <h1>Flagged questions</h1>
-          <p className="muted" style={{ marginTop: 6 }}>
-            Questions{hasCards ? ' and cards' : ''} you reported. Export them to get the pack fixed.
-          </p>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <select aria-label="Export only this reason" value={exportReason} onChange={(e) => setExportReason(e.target.value as FlagReason | '')}>

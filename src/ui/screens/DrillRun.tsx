@@ -1,3 +1,4 @@
+import { useShortcuts } from '../useShortcuts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCorrect } from '../../engine/scoring';
 import { newId, useApp } from '../../state/AppProvider';
@@ -85,34 +86,30 @@ export function DrillRun() {
 
   const previous = useCallback(() => drill && setDrill(prev(drill)), [drill, setDrill]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (flag.isOpen || jumping || e.ctrlKey || e.metaKey || e.altKey || !q || !drill) return;
-      // Enter on a focused source link opens the link; it must not also move to the next question.
-      if (e.key === 'Enter' && e.target instanceof HTMLAnchorElement) return;
-      const k = e.key.toUpperCase();
-      const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
-      const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);
-      if (!viewing && !chosen && key && q.options.some((o) => o.key === key)) {
-        e.preventDefault();
-        answer(key);
-      } else if ((chosen || viewing) && e.key === 'Enter') {
-        e.preventDefault();
-        next();
-      } else if (arrowsActive(drill) && e.key === 'ArrowLeft') {
-        e.preventDefault();
-        previous();
-      } else if (arrowsActive(drill) && e.key === 'ArrowRight') {
-        e.preventDefault();
-        next();
-      } else if (k === 'F') {
-        e.preventDefault();
-        flag.open();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [q, drill, chosen, viewing, answer, next, previous, flag, jumping]);
+  useShortcuts((e) => {
+    if (flag.isOpen || jumping || !q || !drill) return;
+    // Enter on a focused source link opens the link; it must not also move to the next question.
+    if (e.key === 'Enter' && e.target instanceof HTMLAnchorElement) return;
+    const k = e.key.toUpperCase();
+    const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
+    const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);
+    if (!viewing && !chosen && key && q.options.some((o) => o.key === key)) {
+      e.preventDefault();
+      answer(key);
+    } else if ((chosen || viewing) && e.key === 'Enter') {
+      e.preventDefault();
+      next();
+    } else if (arrowsActive(drill) && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      previous();
+    } else if (arrowsActive(drill) && e.key === 'ArrowRight') {
+      e.preventDefault();
+      next();
+    } else if (k === 'F') {
+      e.preventDefault();
+      flag.open();
+    }
+  });
 
   if (!drill || !ix || !q) {
     return (

@@ -63,11 +63,9 @@ export function InstallHelp({ info }: { info?: PlatformInfo }) {
       <h1>Install the app</h1>
       {detected.installed ? (
         <div className="banner ok" data-testid="installed">
-          You’re using the installed app. Nothing else to do: it works offline and opens from its own icon.
+          Installed
         </div>
-      ) : (
-        <p className="muted">Installing puts Study on your Home Screen or in your app list. It opens in its own window and works without a connection.</p>
-      )}
+      ) : null}
       <section className="card stack" data-testid="install-mine">
         <h2>{mine.title}</h2>
         <ol className="steps">
