@@ -8,18 +8,21 @@ let db: UseStore | undefined;
 const store = () => (db ??= createStore('studyapp-packs', 'packs'));
 const KEY = 'imported';
 
+const loadRaw = async (): Promise<unknown[]> => ((await get(KEY, store())) as unknown[] | undefined) ?? [];
+
 export async function loadImportedPacks(): Promise<Pack[]> {
-  const raw = ((await get(KEY, store())) as unknown[] | undefined) ?? [];
-  // Re-validate on load; a pack that no longer parses is dropped quietly.
-  return raw.flatMap((p) => {
-    const r = parsePack(p);
+  // Re-validate on load; a pack that no longer parses is left out quietly. The code-block rules are
+  // for import only: a pack that was accepted before they existed stays usable.
+  return (await loadRaw()).flatMap((p) => {
+    const r = parsePack(p, { code: false });
     return r.ok ? [r.pack] : [];
   });
 }
 
 export async function saveImportedPack(pack: Pack): Promise<void> {
-  const existing = await loadImportedPacks();
-  await set(KEY, [...existing.filter((p) => p.packId !== pack.packId), pack], store());
+  // Other packs are kept exactly as stored, including any that did not load.
+  const others = (await loadRaw()).filter((p) => (p as { packId?: unknown } | null)?.packId !== pack.packId);
+  await set(KEY, [...others, pack], store());
 }
 
 export async function clearImportedPacks(): Promise<void> {

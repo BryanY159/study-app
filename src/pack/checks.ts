@@ -1,5 +1,6 @@
 import type { z } from 'zod';
-import { cardsOf, GENERATED_ORIGIN, groupsOf, levelsOf, originsOf, PackSchema, type Pack } from './schema';
+import { parseRich } from './richText';
+import { cardsOf, CLOZE_BLANK, GENERATED_ORIGIN, groupsOf, levelsOf, originsOf, PackSchema, type Pack } from './schema';
 
 /** A card image may be at most this big once encoded (data: URI length). */
 export const MAX_CARD_IMAGE_BYTES = 400 * 1024;
@@ -19,8 +20,45 @@ export interface CheckResult {
   warnings: Issue[];
 }
 
-export function checkPack(pack: Pack): CheckResult {
-  const errors: Issue[] = [];
+export interface CheckOptions {
+  /**
+   * Check code blocks (default true). The app turns this off when it reloads a pack it already
+   * holds: a rule added later must never make a stored pack disappear.
+   */
+  code?: boolean;
+}
+
+const CODE_PROBLEM = { 'unclosed-fence': 'a code block is not closed (```)', 'empty-block': 'a code block is empty' } as const;
+
+/** Every field that may hold code, and the rules for it (brief: unclosed, empty, a cloze blank in code). */
+function codeIssues(pack: Pack): Issue[] {
+  const issues: Issue[] = [];
+  const check = (path: string, text: string) => {
+    for (const p of new Set(parseRich(text).problems)) issues.push({ path, message: CODE_PROBLEM[p] });
+  };
+  for (const q of pack.questions) {
+    const at = `questions.${q.id}`;
+    check(`${at}.stem`, q.stem);
+    if (q.note) check(`${at}.note`, q.note);
+    for (const o of q.options) {
+      check(`${at}.options.${o.key}.text`, o.text);
+      check(`${at}.options.${o.key}.explanation`, o.explanation);
+    }
+  }
+  for (const s of pack.scenarios) check(`scenarios.${s.id}.text`, s.text);
+  for (const c of cardsOf(pack)) {
+    const at = `flashcards.${c.id}`;
+    check(`${at}.front`, c.front);
+    check(`${at}.back`, c.back);
+    if (c.type === 'cloze' && parseRich(c.front).segments.some((s) => s.type !== 'text' && s.text.includes(CLOZE_BLANK))) {
+      issues.push({ path: `${at}.front`, message: `the blank (${CLOZE_BLANK}) cannot be inside code` });
+    }
+  }
+  return issues;
+}
+
+export function checkPack(pack: Pack, opts: CheckOptions = {}): CheckResult {
+  const errors: Issue[] = opts.code === false ? [] : codeIssues(pack);
   const warnings: Issue[] = [];
 
   const topicModule = new Map<string, string>();
@@ -210,10 +248,10 @@ export type ParseResult =
   | { ok: false; errors: Issue[] };
 
 /** Schema + semantic checks in one go; used by pack import and the validator. */
-export function parsePack(data: unknown): ParseResult {
+export function parsePack(data: unknown, opts: CheckOptions = {}): ParseResult {
   const parsed = PackSchema.safeParse(data);
   if (!parsed.success) return { ok: false, errors: zodIssues(parsed.error) };
-  const { errors, warnings } = checkPack(parsed.data);
+  const { errors, warnings } = checkPack(parsed.data, opts);
   if (errors.length) return { ok: false, errors };
   return { ok: true, pack: parsed.data, warnings };
 }
