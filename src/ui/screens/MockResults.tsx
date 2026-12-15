@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Question } from '../../pack/schema';
+import { featuredOrigins, sourceParam } from '../../engine/origins';
 import { pct } from '../../engine/scoring';
 import { scoreSections, sectionTopicIds, weakestSectionIndex } from '../../engine/sections';
 import { useApp } from '../../state/AppProvider';
@@ -81,8 +82,9 @@ export function MockResults({ sessionId }: { sessionId: string }) {
               {sectionScores.map((sc, i) => {
                 const sec = packSections?.find((x) => x.name === sc.name);
                 const topics = sec ? sectionTopicIds(ix, sec) : [];
-                // An origin section has no modules; the study-bank one drills through the bank filter.
-                const drillHref = sec?.origins?.includes('study-bank') ? '#/drill?source=bank' : topics.length ? `#/drill?topics=${topics.join(',')}` : null;
+                // An origin section has no modules; a featured origin drills through its drill source.
+                const origin = featuredOrigins(ix.pack).find((o) => sec?.origins?.includes(o.id));
+                const drillHref = origin ? `#/drill?source=${sourceParam(ix.pack, origin.id)}` : topics.length ? `#/drill?topics=${topics.join(',')}` : null;
                 return (
                   <div key={sc.name} className={`section-row${i === weakestSection ? ' weakest' : ''}`} data-testid="section-row">
                     <span>

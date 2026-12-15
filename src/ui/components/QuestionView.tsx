@@ -1,4 +1,4 @@
-import { levelsOf, type Question, type Source } from '../../pack/schema';
+import { levelsOf, originsOf, type Question, type Source } from '../../pack/schema';
 import type { PackIndex } from '../../engine/packIndex';
 
 /** "source/<set>/<unit>/reading-2/notes-part-3.txt" → "<Unit> · Reading 2 · Notes part 3" (the first folder is dropped). */
@@ -14,18 +14,19 @@ export function sourceLabel(s: Source): string {
 export function QuestionMeta({ q, ix, extra }: { q: Question; ix: PackIndex; extra?: React.ReactNode }) {
   const topic = ix.topic.get(q.topicIds[0]);
   const module = topic ? ix.module.get(topic.moduleId) : undefined;
+  const origin = originsOf(ix.pack).find((o) => o.id === q.origin);
   return (
     <div className="row" style={{ gap: 8 }}>
       <span className="chip accent">
         {module?.name} · {topic?.name}
       </span>
-      {q.origin === 'study-bank' && (
+      {origin?.featured && (
         <span className="chip bank" data-testid="bank-badge">
-          Instructor's study bank
+          {origin.label}
         </span>
       )}
       <span className="chip">{levelsOf(ix.pack).find((l) => l.id === q.level)?.label}</span>
-      {q.origin === 'course-practice' && <span className="chip practice">Course practice</span>}
+      {origin && !origin.featured && <span className="chip practice">{origin.label}</span>}
       <span className="grow" />
       {extra}
     </div>

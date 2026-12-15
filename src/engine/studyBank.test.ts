@@ -4,7 +4,7 @@ import type { Flag } from '../storage/docs';
 import { filterFlagsByReason, flagsToJson, flagsToMarkdown, REASON_LABEL } from './flags';
 import { assembleMock } from './mock';
 import { indexPack } from './packIndex';
-import { bankStats } from './progress';
+import { originStats } from './progress';
 import { mulberry32 } from './rng';
 import { scoreSections, sectionIndexOf } from './sections';
 import { drillPool } from './select';
@@ -77,14 +77,14 @@ describe('study bank drill filter and progress', () => {
     expect(drillPool(ix, [], { topicIds: all, filter: 'bank', count: 'all', excludeIds: new Set(['q-alpha-0001']) }).map((q) => q.id)).toEqual(['q-alpha-0002', 'q-beta-0001']);
   });
 
-  it('bankStats counts bank questions worked through (answered at least once)', () => {
-    expect(bankStats(ix, [])).toEqual({ total: 3, seen: 0 });
+  it('originStats counts bank questions worked through (answered at least once)', () => {
+    expect(originStats(ix, [], 'study-bank')).toEqual({ total: 3, seen: 0 });
     const attempts = [attempt('q-alpha-0001', true), attempt('q-alpha-0001', false), attempt('q-beta-0001', false), attempt('q-alpha-0003', true)];
-    expect(bankStats(ix, attempts)).toEqual({ total: 3, seen: 2 }); // the non-bank answer doesn't count
+    expect(originStats(ix, attempts, 'study-bank')).toEqual({ total: 3, seen: 2 }); // the non-bank answer doesn't count
   });
 
   it('a pack with no bank questions has total 0', () => {
-    expect(bankStats(indexPack(makePack({ a: 2 })), [])).toEqual({ total: 0, seen: 0 });
+    expect(originStats(indexPack(makePack({ a: 2 })), [], 'study-bank')).toEqual({ total: 0, seen: 0 });
   });
 });
 

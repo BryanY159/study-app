@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { capitalized, featuredOrigins, resolveSource, shortLabelOf } from '../../engine/origins';
 import { mulberry32, randomSeed } from '../../engine/rng';
 import { buildDrill, drillPool, type DrillFilter, type DrillSource } from '../../engine/select';
 import type { PackIndex } from '../../engine/packIndex';
@@ -28,8 +29,13 @@ export function DrillSetup({ route }: { route: Route }) {
   const { ix, progress, flags, updateProgress, startSession, setDrill } = useApp();
   const preset = route.query.get('topics')?.split(',').filter(Boolean);
   const [topics, setTopics] = useState<Set<string>>(() => new Set(preset?.length ? preset : ix ? [...ix.topic.keys()] : []));
-  // Links: ?source=bank&filter=unseen. The v2.3.0 link ?filter=bank still means study bank, all of it.
-  const [source, setSource] = useState<DrillSource>(() => (route.query.get('source') === 'bank' || route.query.get('filter') === 'bank' ? 'bank' : 'all'));
+  // Links: ?source=<origin id>&filter=unseen. "bank" names the first featured origin; the v2.3.0 link
+  // ?filter=bank still means that origin, all of it.
+  const [source, setSource] = useState<DrillSource>(() => {
+    if (!ix) return 'all';
+    const asked = resolveSource(ix.pack, route.query.get('filter') === 'bank' ? 'bank' : (route.query.get('source') ?? 'all'));
+    return featuredOrigins(ix.pack).some((o) => o.id === asked) ? asked : 'all';
+  });
   const [filter, setFilter] = useState<DrillFilter>(() => {
     const f = route.query.get('filter');
     return f === 'unseen' || f === 'missed' ? f : 'all';
@@ -45,7 +51,9 @@ export function DrillSetup({ route }: { route: Route }) {
     () => new Set(hideFlagged ? flags.flags.map((f) => f.questionId) : []),
     [hideFlagged, flags.flags],
   );
-  const hasBank = !!ix?.pack.questions.some((q) => q.origin === 'study-bank');
+  const featured = ix ? featuredOrigins(ix.pack) : [];
+  const sources = featured.filter((o) => o.id === source || ix?.pack.questions.some((q) => q.origin === o.id));
+  const chosen = featured.find((o) => o.id === source);
   const poolFor = (f: DrillFilter, ts: ReadonlySet<string>) => (ix ? drillPool(ix, attempts, { topicIds: ts, filter: f, source, count: 'all', excludeIds }) : []);
   const available = poolFor(filter, topics).length;
 
@@ -70,7 +78,7 @@ export function DrillSetup({ route }: { route: Route }) {
   // "Start drill · 167 study bank not seen yet"; with neither choice it stays "N questions".
   const noun = `question${n === 1 ? '' : 's'}`;
   const filterText = filter === 'unseen' ? 'not seen yet' : filter === 'missed' ? 'previously missed' : '';
-  const startText = [n, source === 'bank' ? 'study bank' : '', filterText || (source === 'bank' || filter === 'all' ? noun : '')].filter((x) => x !== '').join(' ');
+  const startText = [n, chosen ? shortLabelOf(chosen) : '', filterText || (chosen || filter === 'all' ? noun : '')].filter((x) => x !== '').join(' ');
 
   return (
     <main className="page">
@@ -105,15 +113,10 @@ export function DrillSetup({ route }: { route: Route }) {
               </button>
             </div>
           </div>
-          {(hasBank || source === 'bank') && (
+          {sources.length > 0 && (
             <div className="stack" style={{ gap: 0 }} role="radiogroup" aria-label="Questions from">
               <div style={{ fontWeight: 600, marginBottom: 4 }}>Questions from</div>
-              {(
-                [
-                  ['all', 'All questions'],
-                  ['bank', 'Study bank only'],
-                ] as const
-              ).map(([v, label]) => (
+              {[['all', 'All questions'], ...sources.map((o) => [o.id, `${capitalized(shortLabelOf(o))} only`])].map(([v, label]) => (
                 <label key={v} className="check">
                   <input type="radio" name="source" checked={source === v} onChange={() => setSource(v)} />
                   {label}
