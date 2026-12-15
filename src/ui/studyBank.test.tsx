@@ -152,13 +152,13 @@ describe('"Instructor\'s study bank" badge and the question note', () => {
 });
 
 describe('five options (A–E)', () => {
-  it('drill: shows option E, and the hint names A–E and 1–5', async () => {
+  it('drill: shows option E, with no key hint', async () => {
     const user = userEvent.setup();
     await open('#/drill', fiveOptionPack());
     await user.click(await screen.findByRole('button', { name: /Start drill/ }));
     expect(await screen.findAllByRole('radio')).toHaveLength(5);
     expect(screen.getByRole('radio', { name: /Option E of/ })).toBeInTheDocument();
-    expect(screen.getByText(/Keys: A–E \(or 1–5\) to answer/)).toBeInTheDocument();
+    expect(screen.queryByText(/Keys:/)).toBeNull();
   });
 
   it.each(['e', 'E', '5'])('drill: pressing "%s" answers with option E', async (key) => {
@@ -169,7 +169,7 @@ describe('five options (A–E)', () => {
     fireEvent.keyDown(window, { key });
     const feedback = await screen.findByTestId('feedback');
     const e = within(feedback).getByText('Option E of q-alpha-0001').closest('.option')!;
-    expect(e).toHaveTextContent('Your answer · Incorrect');
+    expect(e).toHaveTextContent('Your answer');
     expect(e.querySelector('.key')).toHaveTextContent('E');
     // The correct option (D) is marked as well.
     expect(within(feedback).getByText('Option D of q-alpha-0001').closest('.option')).toHaveTextContent('Correct answer');
@@ -206,7 +206,7 @@ describe('five options (A–E)', () => {
     await screen.findByTestId('mock-score');
     const e = screen.getByText('Option E of q-alpha-0001').closest('.option')!;
     expect(e.querySelector('.key')).toHaveTextContent('E');
-    expect(e).toHaveTextContent('Your answer · Incorrect');
+    expect(e).toHaveTextContent('Your answer');
     expect(screen.getByText('Option D of q-alpha-0001').closest('.option')).toHaveTextContent('Correct answer');
   });
 });

@@ -36,7 +36,7 @@ export async function drillFlow(page: Page, url: string) {
     await expect(page.getByTestId('stem')).toBeVisible();
     await page.keyboard.press('a');
     await expect(page.getByTestId('feedback')).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(/Correct|Incorrect/);
+    await expect(page.getByRole('status')).toHaveText(/Correct|Not quite/);
     await expect(page.getByText('Sources', { exact: true })).toBeVisible();
     await page.keyboard.press('Enter');
   }

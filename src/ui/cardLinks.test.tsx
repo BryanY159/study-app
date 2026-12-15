@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import fixture from '../../test/fixtures/sample-pack.json';
 import { assembleMock } from '../engine/mock';
@@ -58,16 +58,16 @@ describe('drill: cards for a wrong answer', () => {
     await screen.findByTestId('feedback');
     expect(screen.queryByTestId('related-cards')).toBeNull();
     fireEvent.keyDown(window, { key: 'Enter' });
-    await screen.findByText(/Question 2 of/);
+    await waitFor(() => expect(screen.getByTestId('drill-position')).toHaveTextContent('Question 2 of'));
     const q = answer(false);
     await screen.findByTestId('feedback');
     const link = screen.getByTestId('related-cards');
     const related = pack.flashcards!.filter((c) => c.relatedQuestionIds.includes(q.id));
     if (related.length) {
-      expect(link).toHaveTextContent(`Review the ${related.length} related card`);
+      expect(link).toHaveTextContent(related.length === 1 ? 'Related card' : `${related.length} related cards`);
       expect(link.getAttribute('href')).toBe(`#/cards?ids=${related.map((c) => c.id).join(',')}`);
     } else {
-      expect(link).toHaveTextContent('Review cards for this topic');
+      expect(link).toHaveTextContent('Topic cards');
     }
   });
 });

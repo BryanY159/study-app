@@ -16,10 +16,10 @@ export function RelatedCardsLink({ questionId, topicIds }: { questionId: string;
   const topical = related.length ? [] : deck.filter((c) => c.topicIds.some((t) => topicIds.includes(t)));
   const ids = (related.length ? related : topical).map((c) => c.id);
   if (!ids.length) return null;
-  const label = related.length ? `Review the ${related.length} related card${related.length === 1 ? '' : 's'}` : 'Review cards for this topic';
+  const label = related.length === 1 ? 'Related card' : related.length ? `${related.length} related cards` : 'Topic cards';
   return (
-    <a className="btn small related-cards" href={`#/cards?ids=${ids.join(',')}`} data-testid="related-cards">
-      {label} →
+    <a className="link-action related-cards" href={`#/cards?ids=${ids.join(',')}`} data-testid="related-cards">
+      {label} ›
     </a>
   );
 }

@@ -110,8 +110,11 @@ export function OptionPicker({ q, selected, onPick }: { q: Question; selected: s
   );
 }
 
-/** Options after answering: every option with its explanation, key and her choice marked. */
-export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly string[] }) {
+/**
+ * Options after answering. By default every option shows its explanation. With `focused` only the
+ * chosen and the correct one do; the rest fade until "Why not …?" opens them.
+ */
+export function OptionFeedback({ q, chosen, focused = false }: { q: Question; chosen: readonly string[]; focused?: boolean }) {
   return (
     <div className="options" data-testid="feedback">
       {q.note && (
@@ -121,7 +124,8 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
       )}
       {q.options.map((o) => {
         const picked = chosen.includes(o.key);
-        const cls = o.correct ? 'correct' : picked ? 'picked-wrong' : 'plain';
+        const open = !focused || picked || o.correct;
+        const cls = o.correct ? 'correct' : picked ? 'picked-wrong' : open ? 'plain' : 'plain faded';
         return (
           <div key={o.key} className={`option ${cls}`}>
             <span className="key">{o.key}</span>
@@ -129,11 +133,13 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
               <span className="text">
                 <RichText text={o.text} />
               </span>
-              {o.correct && <span className="tag ok">{picked ? 'Your answer · Correct' : 'Correct answer'}</span>}
-              {!o.correct && picked && <span className="tag bad">Your answer · Incorrect</span>}
-              <p className="why">
-                <RichText text={o.explanation} />
-              </p>
+              {picked && <span className={`tag ${o.correct ? 'ok' : 'bad'}`}>Your answer</span>}
+              {o.correct && <span className="tag ok">Correct answer</span>}
+              {open && (
+                <p className="why">
+                  <RichText text={o.explanation} />
+                </p>
+              )}
             </div>
           </div>
         );
@@ -168,7 +174,7 @@ export function FlagButton({ onClick, flagged }: { onClick: () => void; flagged:
         <path d="M4 22V4" />
         <path d="M4 4h12l-2 4 2 4H4" />
       </svg>
-      {flagged ? 'Flagged' : 'Flag'}
+      <span className="flag-text">{flagged ? 'Flagged' : 'Flag'}</span>
     </button>
   );
 }

@@ -3,9 +3,9 @@ import { plainPreview } from '../../pack/richText';
 import { FLAG_REASONS, type FlagReason } from '../../storage/docs';
 
 const REASON_TEXT: Record<FlagReason, string> = {
-  'answer-wrong': 'The marked answer seems wrong',
-  'explanation-wrong': 'The explanation seems wrong',
-  unclear: 'The question is unclear',
+  'answer-wrong': 'Answer is wrong',
+  'explanation-wrong': 'Explanation is wrong',
+  unclear: 'Unclear',
   typo: 'Typo',
   'follow-up': 'Follow up later',
   other: 'Other',
@@ -40,7 +40,7 @@ export function FlagDialog({ item, initial, onSave, onClose }: Props) {
   }, [onClose]);
 
   return (
-    <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="dialog-backdrop sheet-like" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <form
         className="dialog"
         role="dialog"
@@ -63,7 +63,7 @@ export function FlagDialog({ item, initial, onSave, onClose }: Props) {
           {item.id} · {preview.length > 90 ? preview.slice(0, 90) + '…' : preview}
         </p>
         <fieldset>
-          <legend>What's wrong?</legend>
+          <legend>Reason</legend>
           {FLAG_REASONS.map((r, i) => (
             <label key={r} className="check">
               <input ref={i === 0 ? first : undefined} type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} />
@@ -72,8 +72,8 @@ export function FlagDialog({ item, initial, onSave, onClose }: Props) {
           ))}
         </fieldset>
         <label className="stack" style={{ gap: 6 }}>
-          <span>Note (optional)</span>
-          <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What did you expect, or what does your source say?" />
+          <span>Note</span>
+          <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn" onClick={onClose}>

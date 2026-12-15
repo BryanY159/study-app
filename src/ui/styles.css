@@ -512,3 +512,28 @@ body.has-tabbar .pinned { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bot
 .score-tiles .card { display: flex; flex-direction: column; gap: 4px; }
 .score-tiles a, .score-tiles span:last-child { font-size: 22px; font-weight: 700; }
 .score-tiles a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Drill question (v3.1): slim top bar, focused feedback, answer sheet */
+.run-header .inner { display: flex; align-items: center; gap: 8px; }
+.icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-2); font-size: 18px; cursor: pointer; }
+.run-progress { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: center; }
+.run-progress [data-testid='drill-position'] { color: var(--text); font-weight: 600; }
+.run-progress .progress { display: block; margin-top: 5px; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.run-progress .progress > span { display: block; height: 100%; background: var(--accent-ink); }
+.run-header .btn.small { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; }
+.run-header .btn.small .flag-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.option.faded { opacity: 0.55; }
+.answer-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.answer-panel .card { border: 0; box-shadow: none; padding: 0 !important; background: none; }
+.answer-panel .verdict { margin: 0; }
+.answer-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.answer-links:empty { display: none; }
+.link-action { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.answer-panel .sources a::after { content: ' ↗'; }
+.qstrip.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+.qstrip.grid .qchip { width: 100%; min-height: 44px; }
+@media (max-width: 639px) {
+  .answer-panel { position: sticky; bottom: 0; z-index: 6; max-height: 55vh; max-height: 55dvh; overflow-y: auto; margin: 0 -16px; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; border-color: var(--border); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .dialog-backdrop.sheet-like { align-items: flex-end; padding: 0; }
+  .dialog-backdrop.sheet-like > .dialog { width: 100%; max-width: none; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}

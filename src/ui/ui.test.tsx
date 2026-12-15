@@ -48,9 +48,12 @@ describe('drill', () => {
 
     fireEvent.keyDown(window, { key: 'c' });
     const fb = await screen.findByTestId('feedback');
-    expect(fb.textContent).toContain('Why A');
+    // Only the chosen and the correct option explain themselves, until "Why not …?".
+    expect(fb.textContent).toContain('Why C');
+    expect(fb.textContent).not.toContain('Why D');
+    fireEvent.click(screen.getByRole('button', { name: /^Why not/ }));
     expect(fb.textContent).toContain('Why D');
-    expect(screen.getByRole('status').textContent).toMatch(q.options[2].correct ? /Correct/ : /Incorrect/);
+    expect(screen.getByRole('status').textContent).toMatch(q.options[2].correct ? /Correct/ : /Not quite/);
 
     await waitFor(async () => expect((await progressOf(store)).attempts).toHaveLength(1));
     const a = (await progressOf(store)).attempts[0];
