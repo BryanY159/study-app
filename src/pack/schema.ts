@@ -40,10 +40,18 @@ export const OptionSchema = z.object({
   explanation: nonEmpty,
 });
 
-export const SourceSchema = z.object({
+export const FileSourceSchema = z.object({
   file: nonEmpty,
   locator: nonEmpty,
 });
+
+/** A source on the web, shown as a link. Only http and https, so a pack can't ship a script link. */
+export const UrlSourceSchema = z.object({
+  url: z.url({ protocol: /^https?$/, error: 'must be an http or https URL' }),
+  title: nonEmpty,
+});
+
+export const SourceSchema = z.union([FileSourceSchema, UrlSourceSchema], { error: 'a source is {file, locator} or {url, title} with an http(s) URL' });
 
 export const FLAG_REASONS = ['answer-wrong', 'explanation-wrong', 'unclear', 'typo', 'follow-up', 'other'] as const;
 
@@ -273,7 +281,10 @@ export type Topic = z.infer<typeof TopicSchema>;
 export type Module = z.infer<typeof ModuleSchema>;
 export type Scenario = z.infer<typeof ScenarioSchema>;
 export type Option = z.infer<typeof OptionSchema>;
+export type FileSource = z.infer<typeof FileSourceSchema>;
+export type UrlSource = z.infer<typeof UrlSourceSchema>;
 export type Source = z.infer<typeof SourceSchema>;
+export const isUrlSource = (s: Source): s is UrlSource => 'url' in s;
 export type Question = z.infer<typeof QuestionSchema>;
 export type ExamBlueprint = z.infer<typeof ExamBlueprintSchema>;
 export type Pack = z.infer<typeof PackSchema>;

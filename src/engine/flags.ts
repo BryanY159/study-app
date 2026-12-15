@@ -1,4 +1,4 @@
-import { cardsOf, type Pack } from '../pack/schema';
+import { cardsOf, isUrlSource, type Pack, type Source } from '../pack/schema';
 import type { Flag, FlagReason } from '../storage/docs';
 import { correctKeys } from './scoring';
 
@@ -10,6 +10,8 @@ export const REASON_LABEL: Record<FlagReason, string> = {
   'follow-up': 'Follow up later',
   other: 'Other',
 };
+
+const sourceList = (sources: readonly Source[]): string => sources.map((s) => (isUrlSource(s) ? `${s.title} (${s.url})` : `${s.file} (${s.locator})`)).join('; ');
 
 export type FlagState = 'open' | 'resolved' | 'missing';
 
@@ -119,7 +121,7 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
       if (c) {
         lines.push(`**Card (${c.type}):** ${c.front}`, '', `**Answer:** ${c.back}`);
         if (c.type === 'diagram') lines.push(`Asks about label: ${c.label}`);
-        lines.push(`Sources: ${c.sources.map((s) => `${s.file} (${s.locator})`).join('; ')}`, '');
+        lines.push(`Sources: ${sourceList(c.sources)}`, '');
       } else {
         lines.push('_Card not found in the current pack._', '');
       }
@@ -134,7 +136,7 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
       lines.push(`**Stem:** ${q.stem}`, '');
       for (const o of q.options) lines.push(`- ${o.key}. ${o.text}${o.correct ? '  ✅' : ''}`);
       lines.push('', `Keyed answer: ${correctKeys(q).join(', ')}`);
-      lines.push(`Sources: ${q.sources.map((s) => `${s.file} (${s.locator})`).join('; ')}`, '');
+      lines.push(`Sources: ${sourceList(q.sources)}`, '');
     } else {
       lines.push('_Question not found in the current pack._', '');
     }

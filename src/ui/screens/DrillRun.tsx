@@ -86,6 +86,8 @@ export function DrillRun() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (flag.isOpen || e.ctrlKey || e.metaKey || e.altKey || !q || !drill) return;
+      // Enter on a focused source link opens the link; it must not also move to the next question.
+      if (e.key === 'Enter' && e.target instanceof HTMLAnchorElement) return;
       const k = e.key.toUpperCase();
       const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
       const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);

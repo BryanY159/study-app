@@ -1,4 +1,6 @@
-import { CLOZE_BLANK, type CardType, type Flashcard } from '../../pack/schema';
+import { Fragment } from 'react';
+import { CLOZE_BLANK, isUrlSource, type CardType, type Flashcard } from '../../pack/schema';
+import { SourceLink } from './QuestionView';
 
 export const CARD_TYPE_LABEL: Record<CardType, string> = { term: 'Term', concept: 'Concept', cloze: 'Fill in the blank', diagram: 'Diagram' };
 
@@ -60,7 +62,15 @@ export function CardFace({ card, topicName, flipped }: { card: Flashcard; topicN
         <div className="stack card-answer">
           {card.type !== 'cloze' && <p className="card-back-text">{card.back}</p>}
           {card.status === 'unconfirmed' && card.preflag && <p className="small">Unconfirmed: {card.preflag.note}</p>}
-          <p className="small muted">Source: {card.sources.map((s) => `${s.file} · ${s.locator}`).join('; ')}</p>
+          <p className="small muted sources-inline">
+            Source:{' '}
+            {card.sources.map((s, i) => (
+              <Fragment key={i}>
+                {i > 0 && '; '}
+                {isUrlSource(s) ? <SourceLink s={s} /> : `${s.file} · ${s.locator}`}
+              </Fragment>
+            ))}
+          </p>
         </div>
       )}
     </div>

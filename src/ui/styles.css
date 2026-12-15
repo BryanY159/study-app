@@ -133,6 +133,7 @@ button.option:hover { border-color: var(--accent); }
 .verdict.bad { color: var(--incorrect); }
 .sources { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--divider); }
 .sources .head { font-weight: 600; color: var(--text-2); }
+.sources a, .sources-inline a { color: var(--accent); overflow-wrap: anywhere; }
 .kbd-hint { font-size: 12px; color: var(--muted); text-align: right; }
 
 /* Progress bar in the run header */

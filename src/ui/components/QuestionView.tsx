@@ -1,14 +1,22 @@
-import { levelsOf, originsOf, type Question, type Source } from '../../pack/schema';
+import { isUrlSource, levelsOf, originsOf, type FileSource, type Question, type UrlSource } from '../../pack/schema';
 import type { PackIndex } from '../../engine/packIndex';
 
 /** "source/<set>/<unit>/reading-2/notes-part-3.txt" → "<Unit> · Reading 2 · Notes part 3" (the first folder is dropped). */
-export function sourceLabel(s: Source): string {
+export function sourceLabel(s: FileSource): string {
   const parts = s.file.replace(/^source\//, '').split('/').slice(1);
   const pretty = parts.map((p) => {
     const words = p.replace(/\.(pdf|txt|png)$/i, '').replace(/-/g, ' ');
     return words.charAt(0).toUpperCase() + words.slice(1);
   });
   return `${pretty.join(' · ')} — ${s.locator}`;
+}
+
+export function SourceLink({ s }: { s: UrlSource }) {
+  return (
+    <a href={s.url} target="_blank" rel="noopener noreferrer">
+      {s.title}
+    </a>
+  );
 }
 
 export function QuestionMeta({ q, ix, extra }: { q: Question; ix: PackIndex; extra?: React.ReactNode }) {
@@ -139,7 +147,7 @@ export function KeyIdea({ q }: { q: Question }) {
       <div className="sources">
         <span className="head">Sources</span>
         {q.sources.map((s, i) => (
-          <span key={i}>{sourceLabel(s)}</span>
+          <span key={i}>{isUrlSource(s) ? <SourceLink s={s} /> : sourceLabel(s)}</span>
         ))}
       </div>
     </section>
