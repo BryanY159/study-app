@@ -47,6 +47,22 @@ describe('navigation', () => {
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Settings' })).toBeTruthy();
   });
 
+  it('Welcome has no sidebar or top bar until a pack is imported', async () => {
+    for (const laptopNav of ['sidebar', 'top']) {
+      const store = new MemoryDataStore();
+      store.meta = { appearance: { laptopNav } };
+      await open([], store);
+      expect(screen.getByTestId('welcome')).toBeTruthy();
+      expect(screen.queryByTestId('sidebar')).toBeNull();
+      expect(screen.queryByRole('banner')).toBeNull();
+      expect(screen.queryByRole('navigation')).toBeNull();
+      cleanup();
+    }
+    // The restore page keeps it: it is the way back.
+    await open([], new MemoryDataStore(), '#/data');
+    expect(screen.getByTestId('sidebar')).toBeTruthy();
+  });
+
   it('the pack switcher lists every pack with its counts and switches to the chosen one', async () => {
     const a = makePack({ a: 3 });
     const b = { ...makePack({ b: 2 }), packId: 'perf-pack', title: 'Second pack' };

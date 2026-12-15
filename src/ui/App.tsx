@@ -48,12 +48,16 @@ export function App() {
 
   // Full-screen flows (drill, cards, mock) show no navigation at all. Otherwise a phone has a header and
   // bottom tabs; wider screens have the sidebar or the top bar, whichever is chosen in Settings.
-  const sidebar = !phone && !inRun && appearance.laptopNav === 'sidebar';
+  // Welcome on a wider screen is full screen too. Settings and the restore page keep the navigation,
+  // so there is a way back from them before any pack is imported.
+  const welcome = !phone && !app.ix && !['data', 'packs', 'settings', 'flags', 'install'].includes(a);
+  const bare = inRun || welcome;
+  const sidebar = !phone && !bare && appearance.laptopNav === 'sidebar';
   return (
     <div className={sidebar ? 'shell with-sidebar' : 'shell'}>
       {sidebar && <Sidebar route={route} />}
       <div className="shell-main">
-        {!inRun && !sidebar && <TopBar route={route} />}
+        {!bare && !sidebar && <TopBar route={route} />}
         <UpdateBanner path={route.path} />
         {chipKind(app) === 'failed' && (
           <div className="banner error page-banner" role="alert" data-testid="save-failed">
