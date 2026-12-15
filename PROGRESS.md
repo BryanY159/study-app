@@ -310,3 +310,27 @@ select) and on a flashcard (it must not rate the card).
   (`npm run dev -- --host`). Production builds do not have it.
 - Repeated runs: upgrade and sync tests 10× on all three viewports, 180 passed; upgrade tests 40× on phone and
   tablet, 159 passed and 1 click timeout (see `OPEN_QUESTIONS.md`).
+
+---
+
+# v3.1.0: redesign
+
+Plan and approved decisions: [`docs/plans/v3.1.0.md`](docs/plans/v3.1.0.md). Brief: `docs/briefs/v3.1.0-redesign.md`.
+Built on branch `release/3.1.0`, one commit per milestone. **Not pushed, merged, tagged or deployed.**
+
+| | Milestone | Status |
+|---|---|---|
+| M0 | Branch, brief, plan, CLAUDE.md | done |
+| M1 | Tokens and appearance store | in progress |
+| M2 | Settings screen and study settings | |
+| M3 | App-icon pipeline and subpage | |
+| M4 | Navigation shell | |
+| M5 | Home and All progress | |
+| M6 | Practice tab (setup) | |
+| M7 | Drill question, feedback, flag sheet | |
+| M8 | Cards setup and flashcard | |
+| M9 | Mock in progress and results | |
+| M10 | Packs and Welcome | |
+| M11 | Shortcuts, audit, docs, version | |
+
+**Existing tests changed because the brief changed the UI** (test, and why): none yet.

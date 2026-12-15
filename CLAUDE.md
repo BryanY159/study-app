@@ -18,7 +18,8 @@ not make content allowed.**
   unattended run logs progress in `PROGRESS.md` and questions (with the default
   it chose) in `OPEN_QUESTIONS.md`, both in the repo root. They describe app code only and must stay
   generic: no course names, terms or content.
-- **Approved app briefs** live in `docs/briefs/` (generic only).
+- **Approved app briefs** live in `docs/briefs/` (generic only). `docs/briefs/v3.1.0-redesign.md` is the v3.1.0 redesign brief.
+  Design mockups live outside this repo, are private, and are never copied (text, markup or images).
 - **Content plans stay in the content repo**, along with the intent, spec,
   mockups and v1 history, at **`../study-app-content/docs/`**.
 
@@ -65,7 +66,17 @@ dependency, and don't add a `prepare` script.
 - A new validation rule must not apply when loading already imported packs (`packStore.ts`), or
   those packs disappear from the device.
 
+## UI rules (v3.1.0 on)
+- No helper or explanation text in the UI: labels, data and actions only. The one exception is the single
+  "re-add to Home Screen" line on the App icon page.
+- Every color, radius and shadow goes through tokens in `src/ui/tokens.css`. Accents are `[data-accent]` blocks,
+  and `tokens.test.ts` proves AA contrast for all 8 in both themes.
+- Appearance settings are device-local (`meta`, never synced); study settings live in `progress.settings`.
+- Full-screen flows (drill, cards, mock exam) hide the tabs and sidebar.
+- Keyboard shortcuts go through `useShortcuts` and never fire from a text field.
+
 ## Releases
+- 3.1.0 is built on `release/3.1.0`. Icon PNGs are regenerated with `npx tsx scripts/make-icons.ts` and committed.
 - Push to `main` / PR: CI runs leak guard → typecheck → unit → e2e → build → leak guard on `dist/`.
 - Tag `vX.Y.Z`: the same checks, then deploy to GitHub Pages.
 - **Local gate:** `bash scripts/gate.sh` runs the same checks (leak guard, typecheck, unit, e2e, leak guard on `dist/`) and stops at the first failure.
