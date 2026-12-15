@@ -121,5 +121,9 @@ export const fileCounts = (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: C
   reviews: b.cards?.reviews.length ?? 0,
 });
 
+/** Anything a person would miss if this device's storage were deleted. */
+export const hasStudyData = (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }): boolean =>
+  b.progress.sessions.length > 0 || Object.values(fileCounts(b)).some((n) => n > 0);
+
 export const MAX_LABEL = 30;
 export const cleanLabel = (s: string): string => s.trim().replace(/\s+/g, ' ').slice(0, MAX_LABEL).trim();
