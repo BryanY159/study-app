@@ -97,5 +97,6 @@ describe('reviewing earlier questions in a drill', () => {
     // Nothing was answered twice.
     await waitFor(async () => expect(((await store.read('progress')) as ProgressDoc).attempts).toHaveLength(3));
     expect(screen.getByTestId('drill-position')).toHaveTextContent('Question 3 of');
-  });
+    // Many renders in one test: it takes about 0.5 s alone, but a busy machine can pass the 5 s default.
+  }, 30_000);
 });

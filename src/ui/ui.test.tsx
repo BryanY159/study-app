@@ -148,7 +148,7 @@ describe('unconfirmed questions', () => {
     renderApp(pack, new MemoryDataStore(), '#/drill');
     fireEvent.click(await screen.findByRole('button', { name: /Start drill/ }));
     const banner = await screen.findByTestId('unconfirmed');
-    expect(banner.textContent).toContain('Unconfirmed — check with your notes or instructor.');
+    expect(banner.textContent).toContain('Unconfirmed — check your notes or source.');
     expect(banner.textContent).toContain('Slide 12 and the lecture disagree.');
   });
 

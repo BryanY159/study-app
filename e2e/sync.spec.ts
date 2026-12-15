@@ -118,6 +118,7 @@ test('a v1.4 backup file imports with Merge', async ({ browser }) => {
   await expect(b.page.getByTestId('merge-preview')).toContainText('+1 flag');
   await expect(b.page.getByTestId('merge-preview')).toContainText('1 flag updated');
   await b.page.getByRole('button', { name: 'Merge' }).click();
+  await expect(b.page.getByTestId('data-message')).toContainText('Merged');
   await expectHistory(b.page, 2);
   await b.page.goto('/#/flags');
   await expect(b.page.getByText('Option C explanation names the wrong vine.')).toBeVisible();

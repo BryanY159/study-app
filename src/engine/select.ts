@@ -1,22 +1,23 @@
 import type { Question } from '../pack/schema';
 import type { Attempt } from '../storage/docs';
+import { resolveSource } from './origins';
 import type { PackIndex } from './packIndex';
 import { toUnits } from './packIndex';
 import { latestByQuestion } from './progress';
 import { shuffle, type Rand } from './rng';
 
 /**
- * Which of the chosen questions to drill. 'bank' is the v2.3.0 value for "study bank only"; it stays
- * as an alias of source 'bank' + filter 'all' so older links keep working.
+ * Which of the chosen questions to drill. 'bank' is the v2.3.0 value for "featured origin only"; it
+ * stays as an alias of source 'bank' + filter 'all' so older links keep working.
  */
 export type DrillFilter = 'all' | 'unseen' | 'missed' | 'bank';
-/** Where the questions come from; combines with any DrillFilter. */
-export type DrillSource = 'all' | 'bank';
+/** Where the questions come from: 'all', an origin id, or the alias 'bank'. Combines with any DrillFilter. */
+export type DrillSource = string;
 
 export interface DrillOptions {
   topicIds: ReadonlySet<string>;
   filter: DrillFilter;
-  /** Default 'all'. 'bank' keeps only study-bank questions, then the filter applies on top. */
+  /** Default 'all'. An origin id keeps only its questions, then the filter applies on top. */
   source?: DrillSource;
   count: number | 'all';
   /** e.g. flagged questions when "hide flagged" is on. */
@@ -26,10 +27,11 @@ export interface DrillOptions {
 /** Questions eligible for a drill, in pack order. */
 export function drillPool(ix: PackIndex, attempts: readonly Attempt[], opts: DrillOptions): Question[] {
   const latest = latestByQuestion(attempts);
+  const source = resolveSource(ix.pack, opts.filter === 'bank' ? 'bank' : (opts.source ?? 'all'));
   return ix.pack.questions.filter((q) => {
     if (!q.topicIds.some((t) => opts.topicIds.has(t))) return false;
     if (opts.excludeIds?.has(q.id)) return false;
-    if ((opts.source === 'bank' || opts.filter === 'bank') && q.origin !== 'study-bank') return false;
+    if (source !== 'all' && q.origin !== source) return false;
     const last = latest.get(q.id);
     if (opts.filter === 'unseen') return !last;
     if (opts.filter === 'missed') return !!last && !last.correct;

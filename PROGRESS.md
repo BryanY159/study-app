@@ -261,3 +261,52 @@ Commits on `main` after `v1.5.0`: from `20e2364` (decisions) to the final commit
 - **Q2:** "Drill weakest" drills 3 topics.
 - **Q3:** the first Got it on a new card goes to box 2.
 - Still open from before: the iOS spike result for `REMINDER_DAYS` (still 3).
+
+---
+
+# v3.0.0: subject-neutral packs and code blocks
+
+Plan and approved decisions: [`docs/plans/v3.0.0.md`](docs/plans/v3.0.0.md). Built on branch `v3.0.0`
+(2026-12-14), one commit per milestone. Pushed, with a pull request into `main`. **Not tagged or deployed.**
+
+| | Milestone | Status |
+|---|---|---|
+| M0 | Plan, frozen v2 pack and v2.3.1 sync-file fixtures | done |
+| M1–M2 | Levels and origins declared by the pack, with the pre-v3.0 fallback | done |
+| M3 | "Follow up later" (flags doc v3), neutral wording, device upgrade test | done |
+| M4 | URL sources | done |
+| M5–M6 | Inline code and code blocks: parser, import rules, display | done |
+| M7 | Sample pack, docs, version 3.0.0 | done |
+
+**Local gate (`scripts/gate.sh`):** passed. Unit 462, e2e 160 passed + 26 skipped, leak guard clean
+(sources and `dist/`), typecheck clean.
+
+- The first gate run had one unit test time out (`drillNav.test.tsx`, "answer 3, go back to 1"). It
+  takes about 0.5 s alone, passed in the other full runs, and the second gate run passed. Nothing was
+  changed for it.
+- Existing tests changed only where the brief changed behavior (flag reason and label, flags doc
+  version, the unconfirmed banner sentence) or a function was renamed (`bankStats` → `originStats`).
+
+**For the content repo:** see "`@study/pack` contract changes" in the plan. Also exported, beyond that
+table: `FileSourceSchema`, `UrlSourceSchema`, `FlagReasonSchema`, `GENERATED_ORIGIN`, and `CheckOptions`
+(an optional second argument to `checkPack` / `parsePack`).
+
+**Manual checks on a real phone:** swipe a long code block inside an answer option (it must scroll, not
+select) and on a flashcard (it must not rate the card).
+
+## After the first push (2026-12-14)
+
+- **A sync-file import now finishes saving before it says so.** Merge and Replace used to queue three writes
+  and report success at once, so a reload right then lost data (reproduced on WebKit). Both now wait for every
+  write, show "Saving…", hold in-app navigation and warn before a reload or close (iOS Safari may not show
+  that warning, so force-closing during the save cannot be blocked). A failed write is reported as an error.
+  The upgrade test no longer waits: it reloads the instant success appears.
+- **A screen change could be missed.** `useRoute` started listening for address changes only after the first
+  paint, so a change in that gap left the old screen up. Repeated WebKit tests showed it before and after the
+  fix above; it is gone now (`src/ui/router.test.tsx`).
+- The v1.4 backup test now waits for the success message before leaving the page, as the other sync tests do.
+- The longest `drillNav` test has a 30 s timeout.
+- **Dev server only:** `/sample-pack.json` downloads the invented sample pack, for testing on a phone
+  (`npm run dev -- --host`). Production builds do not have it.
+- Repeated runs: upgrade and sync tests 10× on all three viewports, 180 passed; upgrade tests 40× on phone and
+  tablet, 159 passed and 1 click timeout (see `OPEN_QUESTIONS.md`).

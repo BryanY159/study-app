@@ -211,17 +211,17 @@ describe('five options (A–E)', () => {
   });
 });
 
-describe('"Ask at office hours" in the flag dialog', () => {
+describe('"Follow up later" in the flag dialog', () => {
   it('can be chosen as the reason', async () => {
     const user = userEvent.setup();
     await open('#/drill', fiveOptionPack());
     await user.click(await screen.findByRole('button', { name: /Start drill/ }));
     await screen.findAllByRole('radio');
     await user.click(screen.getAllByRole('button', { name: 'Flag this question' })[0]);
-    await user.click(await screen.findByRole('radio', { name: 'Ask at office hours' }));
+    await user.click(await screen.findByRole('radio', { name: 'Follow up later' }));
     await user.click(screen.getByRole('button', { name: 'Save flag' }));
     window.location.hash = '#/flags';
     const item = await screen.findByTestId('flag-item');
-    expect(item).toHaveTextContent('Ask at office hours');
+    expect(item).toHaveTextContent('Follow up later');
   });
 });

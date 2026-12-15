@@ -30,7 +30,7 @@ describe('sync file', () => {
     const good = makeSyncFile(emptyProgress(), emptyFlags(), { device: '' });
     expect(parseSyncFile(JSON.stringify({ ...good, formatVersion: 4 }))).toMatchObject({ ok: false, newerVersion: true });
     expect(parseSyncFile(JSON.stringify({ ...good, progress: { ...good.progress, schemaVersion: 2 } }))).toMatchObject({ ok: false, newerVersion: true });
-    expect(parseSyncFile(JSON.stringify({ ...good, flags: { schemaVersion: 3 } }))).toMatchObject({ ok: false, newerVersion: true });
+    expect(parseSyncFile(JSON.stringify({ ...good, flags: { schemaVersion: 4 } }))).toMatchObject({ ok: false, newerVersion: true });
     expect(parseSyncFile(JSON.stringify({ ...good, cards: { schemaVersion: 2 } }))).toMatchObject({ ok: false, newerVersion: true });
     expect(parseSyncFile(JSON.stringify({ ...good, progress: { schemaVersion: 1, attempts: 'x' } }))).toMatchObject({ ok: false, error: expect.stringMatching(/damaged/) });
   });
@@ -64,7 +64,7 @@ describe('v1.4 backups (format 1)', () => {
     expect(r.upgradedFrom).toBe(1);
     expect(r.file).toMatchObject({ kind: 'studyapp-sync', formatVersion: 3, appVersion: '1.4', device: '', createdAt: '2026-11-10T18:00:00.000Z' });
     expect(r.file.cards.reviews).toEqual([]);
-    expect(r.file.flags.schemaVersion).toBe(2); // flags doc upgraded v1 → v2
+    expect(r.file.flags.schemaVersion).toBe(3); // flags doc upgraded from v1
     expect(r.file.flags.flags.every((f) => f.itemType === 'question')).toBe(true);
     expect(r.file.progress).toEqual(v141.progress);
     expect(r.file.flags).toEqual(v141.flags);

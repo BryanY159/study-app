@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { bankStats, missedIds, nodeStats, overallStats, recentSessions, topicStats, TOPIC_WINDOW, WEAKEST_DRILLED, WEAKEST_SHOWN, weakestTopics } from '../../engine/progress';
+import { featuredOrigins, shortLabelOf, sourceParam } from '../../engine/origins';
+import { originStats, missedIds, nodeStats, overallStats, recentSessions, topicStats, TOPIC_WINDOW, WEAKEST_DRILLED, WEAKEST_SHOWN, weakestTopics } from '../../engine/progress';
 import { useApp } from '../../state/AppProvider';
 import { CardsTile, useCardStats } from '../components/CardsTile';
 import { BackupReminder } from '../components/SyncExport';
@@ -44,7 +45,9 @@ export function Dashboard() {
       overall: overallStats(ix, relevant),
       topics: topicStats(ix, relevant),
       attempts: relevant,
-      bank: bankStats(ix, relevant),
+      featured: featuredOrigins(ix.pack)
+        .map((origin) => ({ origin, ...originStats(ix, relevant, origin.id) }))
+        .filter((f) => f.total > 0),
       missed: [...missedIds(relevant)].filter((id) => ix.question.has(id)).length,
     };
   }, [ix, progress.attempts]);
@@ -108,19 +111,19 @@ export function Dashboard() {
         </div>
       )}
 
-      {stats.bank.total > 0 && (
-        <section className="card spread" data-testid="bank-tile">
+      {stats.featured.map(({ origin, seen, total }) => (
+        <section key={origin.id} className="card spread" data-testid="bank-tile">
           <div>
-            <h2 style={{ marginBottom: 4 }}>Instructor's study bank</h2>
+            <h2 style={{ marginBottom: 4 }}>{origin.label}</h2>
             <p data-testid="bank-progress">
-              {stats.bank.seen} / {stats.bank.total} worked through
+              {seen} / {total} worked through
             </p>
           </div>
-          <a className="btn primary" href="#/drill?source=bank&filter=unseen" data-testid="drill-bank">
-            Drill study bank
+          <a className="btn primary" href={`#/drill?source=${sourceParam(pack, origin.id)}&filter=unseen`} data-testid="drill-bank">
+            Drill {shortLabelOf(origin)}
           </a>
         </section>
-      )}
+      ))}
 
       <div className="grid-main">
         <section className="card" data-testid="topics">

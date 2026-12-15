@@ -1,10 +1,9 @@
-import type { Question, Source } from '../../pack/schema';
+import { isUrlSource, levelsOf, originsOf, type FileSource, type Question, type UrlSource } from '../../pack/schema';
 import type { PackIndex } from '../../engine/packIndex';
-
-const LEVEL_LABEL = { recall: 'Recall', application: 'Application', clinical: 'Clinical scenario' } as const;
+import { RichText } from './RichText';
 
 /** "source/<set>/<unit>/reading-2/notes-part-3.txt" → "<Unit> · Reading 2 · Notes part 3" (the first folder is dropped). */
-export function sourceLabel(s: Source): string {
+export function sourceLabel(s: FileSource): string {
   const parts = s.file.replace(/^source\//, '').split('/').slice(1);
   const pretty = parts.map((p) => {
     const words = p.replace(/\.(pdf|txt|png)$/i, '').replace(/-/g, ' ');
@@ -13,21 +12,30 @@ export function sourceLabel(s: Source): string {
   return `${pretty.join(' · ')} — ${s.locator}`;
 }
 
+export function SourceLink({ s }: { s: UrlSource }) {
+  return (
+    <a href={s.url} target="_blank" rel="noopener noreferrer">
+      {s.title}
+    </a>
+  );
+}
+
 export function QuestionMeta({ q, ix, extra }: { q: Question; ix: PackIndex; extra?: React.ReactNode }) {
   const topic = ix.topic.get(q.topicIds[0]);
   const module = topic ? ix.module.get(topic.moduleId) : undefined;
+  const origin = originsOf(ix.pack).find((o) => o.id === q.origin);
   return (
     <div className="row" style={{ gap: 8 }}>
       <span className="chip accent">
         {module?.name} · {topic?.name}
       </span>
-      {q.origin === 'study-bank' && (
+      {origin?.featured && (
         <span className="chip bank" data-testid="bank-badge">
-          Instructor's study bank
+          {origin.label}
         </span>
       )}
-      <span className="chip">{LEVEL_LABEL[q.level]}</span>
-      {q.origin === 'course-practice' && <span className="chip practice">Course practice</span>}
+      <span className="chip">{levelsOf(ix.pack).find((l) => l.id === q.level)?.label}</span>
+      {origin && !origin.featured && <span className="chip practice">{origin.label}</span>}
       <span className="grow" />
       {extra}
     </div>
@@ -40,18 +48,18 @@ export function Stem({ q, ix }: { q: Question; ix: PackIndex }) {
     <>
       {q.status === 'unconfirmed' && q.preflag && (
         <div className="banner warn" role="note" data-testid="unconfirmed">
-          <strong>Unconfirmed — check with your notes or instructor.</strong> {q.preflag.note}
+          <strong>Unconfirmed — check your notes or source.</strong> {q.preflag.note}
         </div>
       )}
       {scenario && (
         <div className="scenario" data-testid="scenario">
           <div className="label">Scenario</div>
-          {scenario.text}
+          <RichText text={scenario.text} />
           {scenario.figure && <Figure file={scenario.figure.file} caption={scenario.figure.caption} />}
         </div>
       )}
       <p className="stem" data-testid="stem">
-        {q.stem}
+        <RichText text={q.stem} />
       </p>
       {q.figure && <Figure file={q.figure.file} caption={q.figure.caption} />}
     </>
@@ -92,7 +100,9 @@ export function OptionPicker({ q, selected, onPick }: { q: Question; selected: s
         >
           <span className="key">{o.key}</span>
           <span className="body">
-            <span className="text">{o.text}</span>
+            <span className="text">
+              <RichText text={o.text} />
+            </span>
           </span>
         </button>
       ))}
@@ -106,7 +116,7 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
     <div className="options" data-testid="feedback">
       {q.note && (
         <div className="banner warn" role="note" data-testid="question-note">
-          {q.note}
+          <RichText text={q.note} />
         </div>
       )}
       {q.options.map((o) => {
@@ -116,10 +126,14 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
           <div key={o.key} className={`option ${cls}`}>
             <span className="key">{o.key}</span>
             <div className="body">
-              <span className="text">{o.text}</span>
+              <span className="text">
+                <RichText text={o.text} />
+              </span>
               {o.correct && <span className="tag ok">{picked ? 'Your answer · Correct' : 'Correct answer'}</span>}
               {!o.correct && picked && <span className="tag bad">Your answer · Incorrect</span>}
-              <p className="why">{o.explanation}</p>
+              <p className="why">
+                <RichText text={o.explanation} />
+              </p>
             </div>
           </div>
         );
@@ -140,7 +154,7 @@ export function KeyIdea({ q }: { q: Question }) {
       <div className="sources">
         <span className="head">Sources</span>
         {q.sources.map((s, i) => (
-          <span key={i}>{sourceLabel(s)}</span>
+          <span key={i}>{isUrlSource(s) ? <SourceLink s={s} /> : sourceLabel(s)}</span>
         ))}
       </div>
     </section>

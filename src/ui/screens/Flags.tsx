@@ -7,6 +7,7 @@ import { dateStamp } from '../../storage/syncFile';
 import { useApp } from '../../state/AppProvider';
 import { CardFace } from '../components/CardFace';
 import { FlagDialog, type FlagItem } from '../components/FlagDialog';
+import { RichText } from '../components/RichText';
 import { KeyIdea, OptionFeedback, QuestionMeta, Stem } from '../components/QuestionView';
 
 type Kind = 'all' | 'question' | 'card';
@@ -105,7 +106,7 @@ export function Flags() {
               <span className="grow" />
               <span className="small muted">{new Date(f.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
             </div>
-            <p>{card ? card.front : q ? q.stem : `(This ${noun} is no longer in the pack.)`}</p>
+            <p>{found ? <RichText text={card ? card.front : q!.stem} /> : `(This ${noun} is no longer in the pack.)`}</p>
             {f.source === 'preflag' && found?.preflag && (
               <p className="small">
                 <strong>Why it is unconfirmed: </strong>

@@ -67,7 +67,7 @@ export const ProgressDocSchema = z.object({
   }),
 });
 
-import { FLAG_REASONS } from '../pack/schema';
+import { FLAG_REASONS, FlagReasonSchema } from '../pack/schema';
 
 export { FLAG_REASONS };
 
@@ -79,7 +79,7 @@ export const FlagSchema = z.object({
   itemType: z.enum(['question', 'card']).default('question'),
   /** The flagged item's id: a question id, or a card id when itemType is 'card'. */
   questionId: z.string(),
-  reason: z.enum(FLAG_REASONS),
+  reason: FlagReasonSchema,
   comment: z.string(),
   mode: z.enum(['drill', 'mock', 'review']),
   /** "preflag": seeded from a question shipped as unconfirmed; her comment goes in `comment`. */
@@ -94,12 +94,13 @@ export const TombstoneSchema = z.object({ id: z.string(), removedAt: z.string() 
 
 /**
  * Flags doc. v2 added itemType (card flags). v1 docs are upgraded on read (every v1
- * flag is a question flag). An older app sees v2 as newer and leaves it untouched
- * instead of stripping itemType (newer-version protection).
+ * flag is a question flag). v3 renamed the reason "office-hours" to "follow-up". An older
+ * app sees a higher version as newer and leaves it untouched instead of stripping itemType
+ * or setting the doc aside as damaged (newer-version protection).
  */
-export const FLAGS_VERSION = 2;
+export const FLAGS_VERSION = 3;
 export const FlagsDocSchema = z.object({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]).transform(() => FLAGS_VERSION as 2),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]).transform(() => FLAGS_VERSION as 3),
   updatedAt: z.string().default(''),
   restoredAt: z.string().default(''),
   flags: z.array(FlagSchema),
@@ -125,7 +126,7 @@ export const emptyProgress = (): ProgressDoc => ({
   settings: { hideFlagged: false, activePackId: null, newCardsPerDay: 20 },
 });
 
-export const emptyFlags = (): FlagsDoc => ({ schemaVersion: 2, updatedAt: '', restoredAt: '', flags: [], removed: [] });
+export const emptyFlags = (): FlagsDoc => ({ schemaVersion: 3, updatedAt: '', restoredAt: '', flags: [], removed: [] });
 
 // ---- Flashcard progress (FR-13) ------------------------------------------------
 // cardKey = packId|cardId. State per card + an append-only review log. An undone

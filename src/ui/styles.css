@@ -107,6 +107,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .scenario { background: var(--accent-tint); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px; font-size: 16px; line-height: 1.55; }
 .scenario .label { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 .stem { font-size: 18px; line-height: 1.55; white-space: pre-line; }
+/* Code in pack text. Blocks keep whitespace exactly and scroll sideways inside themselves;
+   contain keeps a long line from widening anything around the block. */
+.code-inline, .code-scroll { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; font-weight: 400; color: var(--text); }
+.code-inline { background: var(--surface-sunken); border: 1px solid var(--border); border-radius: 5px; padding: 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-block { display: block; contain: inline-size; min-width: 0; margin: 8px 0; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: 10px; text-align: left; }
+.code-lang { display: block; padding: 6px 12px 0; font-size: 11px; font-weight: 700; color: var(--muted); }
+.code-scroll { display: block; overflow-x: auto; padding: 8px 12px 10px; white-space: pre; line-height: 1.5; tab-size: 4; touch-action: pan-x pan-y; }
 .figure { margin: 0; }
 .figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--figure-bg); }
 .figure figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
@@ -122,7 +129,7 @@ button.option:hover { border-color: var(--accent); }
 .option.selected .key { background: var(--accent); color: var(--on-accent); }
 .option.correct .key { background: var(--correct); color: var(--surface); }
 .option.picked-wrong .key { background: var(--incorrect); color: var(--surface); }
-.option .body { flex-grow: 1; display: flex; flex-direction: column; gap: 8px; }
+.option .body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .option .text { font-size: 16px; line-height: 1.45; }
 .option .why { font-size: 14px; line-height: 1.55; color: var(--text-2); }
 .option .tag { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; align-self: flex-start; }
@@ -133,6 +140,7 @@ button.option:hover { border-color: var(--accent); }
 .verdict.bad { color: var(--incorrect); }
 .sources { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--divider); }
 .sources .head { font-weight: 600; color: var(--text-2); }
+.sources a, .sources-inline a { color: var(--accent); overflow-wrap: anywhere; }
 .kbd-hint { font-size: 12px; color: var(--muted); text-align: right; }
 
 /* Progress bar in the run header */

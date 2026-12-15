@@ -1,0 +1,167 @@
+{
+  "kind": "studyapp-sync",
+  "formatVersion": 3,
+  "appVersion": "2.3.1",
+  "device": "Laptop",
+  "createdAt": "2026-11-20T10:30:00.000Z",
+  "progress": {
+    "schemaVersion": 1,
+    "updatedAt": "2026-11-20T10:29:00.000Z",
+    "restoredAt": "",
+    "attempts": [
+      {
+        "id": "v23-att-1",
+        "questionId": "q-alpha-0001",
+        "packId": "sample-orrin",
+        "sessionId": "v23-drill",
+        "mode": "drill",
+        "chosen": [
+          "A"
+        ],
+        "correct": true,
+        "at": "2026-11-20T10:01:00.000Z",
+        "ms": 1500
+      },
+      {
+        "id": "v23-att-2",
+        "questionId": "q-bank-0001",
+        "packId": "sample-orrin",
+        "sessionId": "v23-drill",
+        "mode": "drill",
+        "chosen": [
+          "A"
+        ],
+        "correct": false,
+        "at": "2026-11-20T10:02:00.000Z",
+        "ms": 1500
+      },
+      {
+        "id": "v23-att-3",
+        "questionId": "q-alpha-0002",
+        "packId": "sample-orrin",
+        "sessionId": "v23-mock",
+        "mode": "mock",
+        "chosen": [
+          "A"
+        ],
+        "correct": true,
+        "at": "2026-11-20T10:03:00.000Z",
+        "ms": 1500
+      }
+    ],
+    "sessions": [
+      {
+        "id": "v23-drill",
+        "mode": "drill",
+        "packId": "sample-orrin",
+        "label": "Drill · Glowroots",
+        "startedAt": "2026-11-20T10:00:00.000Z",
+        "endedAt": "2026-11-20T10:02:00.000Z",
+        "questionIds": [
+          "q-alpha-0001",
+          "q-bank-0001"
+        ],
+        "marked": [],
+        "timeLimitMinutes": null
+      },
+      {
+        "id": "v23-mock",
+        "mode": "mock",
+        "packId": "sample-orrin",
+        "label": "Mock exam",
+        "startedAt": "2026-11-20T10:02:00.000Z",
+        "endedAt": "2026-11-20T10:03:00.000Z",
+        "questionIds": [
+          "q-alpha-0002"
+        ],
+        "marked": [],
+        "timeLimitMinutes": 50,
+        "sectionScores": [
+          {
+            "name": "First season",
+            "correct": 1,
+            "total": 1
+          }
+        ]
+      }
+    ],
+    "activeMock": null,
+    "settings": {
+      "hideFlagged": false,
+      "activePackId": "sample-orrin",
+      "newCardsPerDay": 20
+    }
+  },
+  "flags": {
+    "schemaVersion": 2,
+    "updatedAt": "2026-11-20T10:29:00.000Z",
+    "restoredAt": "",
+    "flags": [
+      {
+        "id": "v23-flag-question",
+        "packId": "sample-orrin",
+        "packVersion": 1,
+        "itemType": "question",
+        "questionId": "q-alpha-0001",
+        "reason": "office-hours",
+        "comment": "Ask about the second option.",
+        "mode": "drill",
+        "source": "user",
+        "createdAt": "2026-11-20T10:10:00.000Z",
+        "updatedAt": "2026-11-20T10:10:00.000Z"
+      },
+      {
+        "id": "v23-flag-card",
+        "packId": "sample-orrin",
+        "packVersion": 1,
+        "itemType": "card",
+        "questionId": "c-alpha-0001",
+        "reason": "office-hours",
+        "comment": "",
+        "mode": "review",
+        "source": "user",
+        "createdAt": "2026-11-20T10:11:00.000Z",
+        "updatedAt": "2026-11-20T10:11:00.000Z"
+      }
+    ],
+    "removed": []
+  },
+  "cards": {
+    "schemaVersion": 1,
+    "updatedAt": "2026-11-20T10:29:00.000Z",
+    "restoredAt": "",
+    "states": {
+      "sample-orrin|c-alpha-0001": {
+        "box": 3,
+        "dueDate": "2026-11-25",
+        "lastReviewedAt": "2026-11-20T10:20:00.000Z",
+        "updatedAt": "2026-11-20T10:20:00.000Z"
+      },
+      "sample-orrin|c-alpha-0002": {
+        "box": 5,
+        "dueDate": "2026-11-25",
+        "lastReviewedAt": "2026-11-20T10:21:00.000Z",
+        "updatedAt": "2026-11-20T10:21:00.000Z"
+      }
+    },
+    "reviews": [
+      {
+        "id": "v23-rev-1",
+        "cardKey": "sample-orrin|c-alpha-0001",
+        "rating": "got-it",
+        "at": "2026-11-20T10:20:00.000Z",
+        "device": "Laptop",
+        "cram": false
+      },
+      {
+        "id": "v23-rev-2",
+        "cardKey": "sample-orrin|c-alpha-0002",
+        "rating": "got-it",
+        "at": "2026-11-20T10:21:00.000Z",
+        "device": "Laptop",
+        "cram": false
+      }
+    ],
+    "undone": []
+  }
+}

@@ -5,4 +5,4 @@
 
 export * from './schema';
 export { checkPack, formatIssues, MAX_CARD_IMAGE_BYTES, normalizeText, PACK_WARN_BYTES, parsePack, zodIssues } from './checks';
-export type { CheckResult, Issue, ParseResult } from './checks';
+export type { CheckOptions, CheckResult, Issue, ParseResult } from './checks';

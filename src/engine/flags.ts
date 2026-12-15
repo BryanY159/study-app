@@ -1,4 +1,4 @@
-import { cardsOf, type Pack } from '../pack/schema';
+import { cardsOf, isUrlSource, type Pack, type Source } from '../pack/schema';
 import type { Flag, FlagReason } from '../storage/docs';
 import { correctKeys } from './scoring';
 
@@ -7,9 +7,16 @@ export const REASON_LABEL: Record<FlagReason, string> = {
   'explanation-wrong': 'Explanation wrong',
   unclear: 'Unclear',
   typo: 'Typo',
-  'office-hours': 'Ask at office hours',
+  'follow-up': 'Follow up later',
   other: 'Other',
 };
+
+const sourceList = (sources: readonly Source[]): string => sources.map((s) => (isUrlSource(s) ? `${s.title} (${s.url})` : `${s.file} (${s.locator})`)).join('; ');
+
+// Text with a code block needs its own lines in Markdown, or the fence is not read as one.
+const hasBlock = (text: string) => text.includes('```');
+const mdField = (label: string, text: string) => (hasBlock(text) ? `${label}\n\n${text}` : `${label} ${text}`);
+const mdOption = (key: string, text: string, mark: string) => (hasBlock(text) ? `- ${key}.${mark}\n\n  ${text.replace(/\n/g, '\n  ')}` : `- ${key}. ${text}${mark}`);
 
 export type FlagState = 'open' | 'resolved' | 'missing';
 
@@ -87,7 +94,7 @@ export function prunePreflags(flags: readonly Flag[], packs: readonly Pack[]): F
   return kept.length === flags.length ? null : kept;
 }
 
-/** Keep only flags with this reason (all of them when no reason is given). Used to export e.g. just "Ask at office hours". */
+/** Keep only flags with this reason (all of them when no reason is given). Used to export e.g. just "Follow up later". */
 export function filterFlagsByReason(flags: readonly Flag[], reason?: FlagReason): Flag[] {
   return reason ? flags.filter((f) => f.reason === reason) : [...flags];
 }
@@ -117,9 +124,9 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
       if (f.source === 'preflag') lines.push(`- Pre-flagged in the pack: ${c?.preflag?.note ?? ''}`);
       lines.push(`- Comment: ${f.comment.trim() || '(none)'}`, '');
       if (c) {
-        lines.push(`**Card (${c.type}):** ${c.front}`, '', `**Answer:** ${c.back}`);
+        lines.push(mdField(`**Card (${c.type}):**`, c.front), '', mdField('**Answer:**', c.back));
         if (c.type === 'diagram') lines.push(`Asks about label: ${c.label}`);
-        lines.push(`Sources: ${c.sources.map((s) => `${s.file} (${s.locator})`).join('; ')}`, '');
+        lines.push(`Sources: ${sourceList(c.sources)}`, '');
       } else {
         lines.push('_Card not found in the current pack._', '');
       }
@@ -131,10 +138,10 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
     if (f.source === 'preflag') lines.push(`- Pre-flagged in the pack: ${q?.preflag?.note ?? ''}`);
     lines.push(`- Comment: ${f.comment.trim() || '(none)'}`, '');
     if (q) {
-      lines.push(`**Stem:** ${q.stem}`, '');
-      for (const o of q.options) lines.push(`- ${o.key}. ${o.text}${o.correct ? '  ✅' : ''}`);
+      lines.push(mdField('**Stem:**', q.stem), '');
+      for (const o of q.options) lines.push(mdOption(o.key, o.text, o.correct ? '  ✅' : ''));
       lines.push('', `Keyed answer: ${correctKeys(q).join(', ')}`);
-      lines.push(`Sources: ${q.sources.map((s) => `${s.file} (${s.locator})`).join('; ')}`, '');
+      lines.push(`Sources: ${sourceList(q.sources)}`, '');
     } else {
       lines.push('_Question not found in the current pack._', '');
     }

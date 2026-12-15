@@ -1,23 +1,33 @@
-import { CLOZE_BLANK, type CardType, type Flashcard } from '../../pack/schema';
+import { Fragment } from 'react';
+import { CLOZE_BLANK, isUrlSource, type CardType, type Flashcard } from '../../pack/schema';
+import { parseRich } from '../../pack/richText';
+import { SourceLink } from './QuestionView';
+import { RichText, Segment } from './RichText';
 
 export const CARD_TYPE_LABEL: Record<CardType, string> = { term: 'Term', concept: 'Concept', cloze: 'Fill in the blank', diagram: 'Diagram' };
 
-/** A cloze front with its blank drawn as a gap (or filled with the answer once flipped). */
+/** A cloze front with its blank drawn as a gap (or filled with the answer once flipped). The blank is never in code. */
 function ClozeText({ text, answer }: { text: string; answer?: string }) {
-  const [before, after] = text.split(CLOZE_BLANK);
-  return (
-    <>
-      {before}
-      {answer ? (
-        <mark className="cloze-answer">{answer}</mark>
-      ) : (
-        <span className="cloze-gap" aria-label="blank">
-          {' '.repeat(10)}
-        </span>
-      )}
-      {after}
-    </>
+  const blank = answer ? (
+    <mark className="cloze-answer">
+      <RichText text={answer} />
+    </mark>
+  ) : (
+    <span className="cloze-gap" aria-label="blank">
+      {'\u00a0'.repeat(10)}
+    </span>
   );
+  return parseRich(text).segments.map((s, i) => {
+    if (s.type !== 'text' || !s.text.includes(CLOZE_BLANK)) return <Segment key={i} s={s} />;
+    const [before, after] = s.text.split(CLOZE_BLANK);
+    return (
+      <Fragment key={i}>
+        {before}
+        {blank}
+        {after}
+      </Fragment>
+    );
+  });
 }
 
 /** The card image with its labels as markers; on a diagram card the asked-about label is highlighted. */
@@ -55,12 +65,24 @@ export function CardFace({ card, topicName, flipped }: { card: Flashcard; topicN
         {card.status === 'unconfirmed' && <span className="chip warn">Unconfirmed</span>}
       </div>
       <CardImage card={card} />
-      <p className="card-front-text">{card.type === 'cloze' ? <ClozeText text={card.front} answer={flipped ? card.back : undefined} /> : card.front}</p>
+      <p className="card-front-text">{card.type === 'cloze' ? <ClozeText text={card.front} answer={flipped ? card.back : undefined} /> : <RichText text={card.front} />}</p>
       {flipped && (
         <div className="stack card-answer">
-          {card.type !== 'cloze' && <p className="card-back-text">{card.back}</p>}
+          {card.type !== 'cloze' && (
+            <p className="card-back-text">
+              <RichText text={card.back} />
+            </p>
+          )}
           {card.status === 'unconfirmed' && card.preflag && <p className="small">Unconfirmed: {card.preflag.note}</p>}
-          <p className="small muted">Source: {card.sources.map((s) => `${s.file} · ${s.locator}`).join('; ')}</p>
+          <p className="small muted sources-inline">
+            Source:{' '}
+            {card.sources.map((s, i) => (
+              <Fragment key={i}>
+                {i > 0 && '; '}
+                {isUrlSource(s) ? <SourceLink s={s} /> : `${s.file} · ${s.locator}`}
+              </Fragment>
+            ))}
+          </p>
         </div>
       )}
     </div>

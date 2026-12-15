@@ -117,7 +117,7 @@ test('pre-flagged questions and cards are seeded into Flags', async ({ page }) =
   await expect(page.locator('[data-testid="flag-item"][data-kind="card"]')).toHaveCount(unconfirmedCards.length);
   await expect(page.getByTestId('flag-item').first()).toContainText('Pre-flagged');
   await page.getByRole('button', { name: 'Open question' }).first().click();
-  await expect(page.getByTestId('unconfirmed')).toContainText('Unconfirmed — check with your notes or instructor.');
+  await expect(page.getByTestId('unconfirmed')).toContainText('Unconfirmed — check your notes or source.');
 });
 
 test('a second tab is blocked until "Use this tab instead" (Web Locks)', async ({ context }) => {

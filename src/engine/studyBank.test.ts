@@ -4,7 +4,7 @@ import type { Flag } from '../storage/docs';
 import { filterFlagsByReason, flagsToJson, flagsToMarkdown, REASON_LABEL } from './flags';
 import { assembleMock } from './mock';
 import { indexPack } from './packIndex';
-import { bankStats } from './progress';
+import { originStats } from './progress';
 import { mulberry32 } from './rng';
 import { scoreSections, sectionIndexOf } from './sections';
 import { drillPool } from './select';
@@ -77,44 +77,44 @@ describe('study bank drill filter and progress', () => {
     expect(drillPool(ix, [], { topicIds: all, filter: 'bank', count: 'all', excludeIds: new Set(['q-alpha-0001']) }).map((q) => q.id)).toEqual(['q-alpha-0002', 'q-beta-0001']);
   });
 
-  it('bankStats counts bank questions worked through (answered at least once)', () => {
-    expect(bankStats(ix, [])).toEqual({ total: 3, seen: 0 });
+  it('originStats counts bank questions worked through (answered at least once)', () => {
+    expect(originStats(ix, [], 'study-bank')).toEqual({ total: 3, seen: 0 });
     const attempts = [attempt('q-alpha-0001', true), attempt('q-alpha-0001', false), attempt('q-beta-0001', false), attempt('q-alpha-0003', true)];
-    expect(bankStats(ix, attempts)).toEqual({ total: 3, seen: 2 }); // the non-bank answer doesn't count
+    expect(originStats(ix, attempts, 'study-bank')).toEqual({ total: 3, seen: 2 }); // the non-bank answer doesn't count
   });
 
   it('a pack with no bank questions has total 0', () => {
-    expect(bankStats(indexPack(makePack({ a: 2 })), [])).toEqual({ total: 0, seen: 0 });
+    expect(originStats(indexPack(makePack({ a: 2 })), [], 'study-bank')).toEqual({ total: 0, seen: 0 });
   });
 });
 
-describe('"Ask at office hours" flag reason', () => {
+describe('"Follow up later" flag reason', () => {
   const base: Flag = {
     id: 'f', packId: 'test-pack', packVersion: 1, itemType: 'question', questionId: 'q-alpha-0001', reason: 'answer-wrong',
     comment: '', mode: 'drill', source: 'user', createdAt: '2026-11-05T10:00:00.000Z', updatedAt: '',
   };
   const flags: Flag[] = [
     { ...base, id: 'f1' },
-    { ...base, id: 'f2', questionId: 'q-alpha-0002', reason: 'office-hours', comment: 'Why not C?' },
-    { ...base, id: 'f3', questionId: 'q-beta-0001', reason: 'office-hours' },
+    { ...base, id: 'f2', questionId: 'q-alpha-0002', reason: 'follow-up', comment: 'Why not C?' },
+    { ...base, id: 'f3', questionId: 'q-beta-0001', reason: 'follow-up' },
   ];
 
   it('has a label', () => {
-    expect(REASON_LABEL['office-hours']).toBe('Ask at office hours');
+    expect(REASON_LABEL['follow-up']).toBe('Follow up later');
   });
 
   it('filterFlagsByReason keeps only that reason, or everything without one', () => {
-    expect(filterFlagsByReason(flags, 'office-hours').map((f) => f.id)).toEqual(['f2', 'f3']);
+    expect(filterFlagsByReason(flags, 'follow-up').map((f) => f.id)).toEqual(['f2', 'f3']);
     expect(filterFlagsByReason(flags).map((f) => f.id)).toEqual(['f1', 'f2', 'f3']);
     expect(filterFlagsByReason(flags, 'typo')).toEqual([]);
   });
 
   it('the exports of the filtered list hold only those flags', () => {
-    const only = filterFlagsByReason(flags, 'office-hours');
+    const only = filterFlagsByReason(flags, 'follow-up');
     const json = JSON.parse(flagsToJson(only, [pack]));
     expect(json.flags.map((f: { id: string }) => f.id)).toEqual(['f2', 'f3']);
     const md = flagsToMarkdown(only, [pack]);
-    expect(md).toContain('q-alpha-0002 — Ask at office hours');
+    expect(md).toContain('q-alpha-0002 — Follow up later');
     expect(md).not.toContain('Answer wrong');
   });
 });
