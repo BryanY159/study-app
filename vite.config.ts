@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -7,6 +8,24 @@ import { manifest } from './src/pwa/manifest.ts';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
+/**
+ * Dev server only (`apply: 'serve'`, so no build contains it): the invented sample pack as a download,
+ * to save on a phone and import while testing there.
+ */
+function samplePackDownload(): Plugin {
+  return {
+    name: 'sample-pack-download',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/sample-pack.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', 'attachment; filename="sample-pack.json"');
+        res.end(readFileSync(new URL('./test/fixtures/sample-pack.json', import.meta.url)));
+      });
+    },
+  };
+}
+
 export default defineConfig({
   // Relative base so the app works under /study-app/ on GitHub Pages.
   base: './',
@@ -14,6 +33,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
+    samplePackDownload(),
     viteSingleFile(),
     // PWA: manifest + a service worker that precaches the app shell (offline after the first load).
     // registerType 'prompt': a new version never takes over by itself; the app shows an
