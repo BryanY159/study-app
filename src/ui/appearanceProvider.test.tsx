@@ -35,7 +35,8 @@ describe('appearance in the app', () => {
     );
     await screen.findByTestId('accent');
     expect(screen.getByTestId('accent').textContent).toBe('teal');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    // Set by an effect, which can run after the text is already on screen.
+    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('dark'));
     expect(document.documentElement.getAttribute('data-accent')).toBe('teal');
   });
 

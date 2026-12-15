@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 import { dailyProgress, streak } from '../../engine/goals';
-import { level, WEAK_BELOW, weakSpots } from '../../engine/mastery';
+import { WEAK_BELOW, weakSpots } from '../../engine/mastery';
 import { topicStats } from '../../engine/progress';
 import { lastRecap } from '../../engine/recap';
 import { useApp } from '../../state/AppProvider';
-import { Legend, topicLabel } from '../components/Mastery';
+import { MasteryMap } from '../components/MasteryMap';
 import { SetAsideWarning } from '../components/SetAsideWarning';
 import { BackupReminder } from '../components/SyncExport';
 import { daysUntil, formatWhen } from '../dates';
-import { useBreakpoint } from '../useBreakpoint';
 import { useStartDrill } from '../useStartDrill';
 import { Welcome } from './Welcome';
 
@@ -28,7 +27,6 @@ function GoalBar({ label, done, goal }: { label: string; done: number; goal: num
 
 export function Dashboard() {
   const { ix, progress, cards, now } = useApp();
-  const wide = useBreakpoint() !== 'phone';
   const start = useStartDrill();
   const stats = useMemo(() => {
     if (!ix) return null;
@@ -40,7 +38,6 @@ export function Dashboard() {
   const { pack } = ix;
   const today = dailyProgress(progress, cards, now());
   const days = streak(progress, cards, now());
-  const byTopic = new Map(stats.topics.map((t) => [t.topicId, t]));
   const spots = weakSpots(stats.topics);
   const { recap } = stats;
   const exam = pack.examDate ? daysUntil(pack.examDate, now()) : null;
@@ -56,12 +53,14 @@ export function Dashboard() {
           <section className="card" data-testid="goal">
             <div className="card-head">
               <h2>Today’s goal</h2>
-              <span className="streak" data-testid="streak">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" />
-                </svg>
-                {days}-day streak
-              </span>
+              {days > 0 && (
+                <span className="streak" data-testid="streak">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" />
+                  </svg>
+                  {days}-day streak
+                </span>
+              )}
             </div>
             <GoalBar label="Cards" done={today.cards} goal={progress.settings.dailyCardGoal} />
             <GoalBar label="Drill" done={today.drills} goal={progress.settings.dailyDrillGoal} />
@@ -103,36 +102,7 @@ export function Dashboard() {
           )}
         </div>
 
-        <section className="card mastery" data-testid="mastery">
-          <div className="card-head">
-            <h2>Mastery map</h2>
-            <a href="#/progress">All progress ›</a>
-          </div>
-          {pack.modules.map((m) => (
-            <div key={m.id} className="mastery-row">
-              <span className="small muted">{m.name}</span>
-              <div className={wide ? 'mastery-topics chips' : 'mastery-topics'}>
-                {m.topics.map((t) => {
-                  const s = byTopic.get(t.id)!;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className="topic-square"
-                      data-level={level(s)}
-                      aria-label={topicLabel(t.name, s)}
-                      title={topicLabel(t.name, s)}
-                      onClick={() => start.topics([t.id])}
-                    >
-                      {wide ? t.name : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <Legend />
-        </section>
+        <MasteryMap key={pack.packId} pack={pack} stats={stats.topics} onTopic={(id) => start.topics([id])} />
       </div>
     </main>
   );

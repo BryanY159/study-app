@@ -110,6 +110,10 @@ export interface AppActions {
   resetPack: (packId: string) => void;
   /** Take the pack off this device; progress, flags and card boxes are kept. */
   removePack: (packId: string) => Promise<void>;
+  /** The pack's name on this device: the one she gave it, else its title. */
+  packName: (pack: Pack) => string;
+  /** A device-only name; null (or the pack's own title) goes back to the title. */
+  renamePack: (pack: Pack, name: string | null) => void;
   setCardRun: (r: CardRun | null) => void;
   /** Rate a card: logs the review and (unless cramming) moves it between boxes. Returns what Undo needs. */
   rateCard: (a: { packId: string; cardId: string; rating: Rating; cram: boolean; examDate?: string }) => CardUndo;
@@ -435,6 +439,15 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
         await removeImported(packId);
         setPacks((ps) => ps.filter((p) => p.packId !== packId));
       },
+      packName: (pack) => meta.packNames?.[pack.packId] ?? pack.title,
+      renamePack: (pack, name) => {
+        const names = { ...latestMeta.current.packNames };
+        const next = name?.trim();
+        if (next && next !== pack.title) names[pack.packId] = next;
+        else delete names[pack.packId];
+        latestMeta.current = { ...latestMeta.current, packNames: names };
+        patchMeta({ packNames: names });
+      },
       setActivePack: (packId) => updateProgress((p) => ({ ...p, settings: { ...p.settings, activePackId: packId } })),
       setDeviceLabel: (label) => patchMeta({ deviceLabel: cleanLabel(label) || undefined }),
       setAppearance: (patch) => {
@@ -445,7 +458,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       markExported: () => patchMeta({ lastExportAt: now().toISOString(), reminderSnoozedUntil: undefined }),
       snoozeReminder: (until) => patchMeta({ reminderSnoozedUntil: until }),
     }),
-    [ix, now, packs, patchMeta, saveImported, removeImported, updateFlags, updateProgress, updateCards, meta.deviceLabel],
+    [ix, now, packs, patchMeta, saveImported, removeImported, updateFlags, updateProgress, updateCards, meta.deviceLabel, meta.packNames],
   );
 
   if (loadError) return <StartupError title="Your saved data couldn't be loaded" error={loadError} />;
