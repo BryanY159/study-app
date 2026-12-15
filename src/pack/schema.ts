@@ -47,8 +47,64 @@ export const SourceSchema = z.object({
 
 export const FLAG_REASONS = ['answer-wrong', 'explanation-wrong', 'unclear', 'typo', 'office-hours', 'other'] as const;
 
-/** Where a question came from. "study-bank" = the instructor's study-question bank. */
+// ---- Levels and origins (v3.0): declared by the pack ------------------------
+
+/** A difficulty or question-style level. The label is what the app shows. */
+export const LevelSchema = z.object({ id: slug, label: nonEmpty });
+
+/**
+ * Where a question came from. Every declared origin shows its label as a badge. A featured origin
+ * also gets its own Home tile, drill source and drill links. shortLabel is the wording used inside
+ * sentences ("Drill <shortLabel>"); it defaults to the label.
+ */
+export const OriginSchema = z.object({
+  id: slug,
+  label: nonEmpty,
+  shortLabel: nonEmpty.optional(),
+  featured: z.boolean().optional(),
+});
+
+export type Level = z.infer<typeof LevelSchema>;
+export type Origin = z.infer<typeof OriginSchema>;
+
+/** The origin every pack has without declaring it. It shows no badge. */
+export const GENERATED_ORIGIN = 'generated';
+
+/** The levels of a pack that declares none. */
+export const DEFAULT_LEVELS: readonly Level[] = [
+  { id: 'recall', label: 'Recall' },
+  { id: 'application', label: 'Application' },
+  { id: 'analysis', label: 'Analysis' },
+];
+
+// Packs written before v3.0 declare nothing and use the values that were built in then. They are
+// recognized by the values they use (not rewritten), so packs already on a device keep working.
+const OLD_LEVELS: readonly Level[] = [DEFAULT_LEVELS[0], DEFAULT_LEVELS[1], { id: 'clinical', label: 'Clinical scenario' }];
+const OLD_ORIGINS: readonly Origin[] = [
+  { id: 'course-practice', label: 'Course practice' },
+  { id: 'study-bank', label: "Instructor's study bank", shortLabel: 'study bank', featured: true },
+];
+
+/** @deprecated The built-in origins of packs written before v3.0. Use originsOf(pack). */
 export const QUESTION_ORIGINS = ['generated', 'course-practice', 'study-bank'] as const;
+
+/** The pack's levels: declared, else the pre-v3.0 set if it uses "clinical", else the defaults. */
+export const levelsOf = (pack: { levels?: Level[]; questions: readonly { level: string }[] }): readonly Level[] =>
+  pack.levels ?? (pack.questions.some((q) => q.level === 'clinical') ? OLD_LEVELS : DEFAULT_LEVELS);
+
+/**
+ * The origins that have a label: declared, else the pre-v3.0 ones if the pack uses any of them.
+ * "generated" is always valid and is only listed when a pack declares it.
+ */
+export const originsOf = (pack: {
+  origins?: Origin[];
+  questions: readonly { origin: string }[];
+  examBlueprint: { sections?: readonly { origins?: string[] }[] };
+}): readonly Origin[] => {
+  if (pack.origins) return pack.origins;
+  const used = [...pack.questions.map((q) => q.origin), ...(pack.examBlueprint.sections ?? []).flatMap((s) => s.origins ?? [])];
+  return used.some((id) => OLD_ORIGINS.some((o) => o.id === id)) ? OLD_ORIGINS : [];
+};
 
 /** A known doubt shipped with the question (status "unconfirmed"), e.g. sources disagree. */
 export const PreflagSchema = z.object({
@@ -66,9 +122,10 @@ export const QuestionSchema = z
     type: z.enum(['single', 'multi']),
     options: z.array(OptionSchema).min(2).max(6),
     summary: z.string(),
-    level: z.enum(['recall', 'application', 'clinical']),
-    origin: z.enum(QUESTION_ORIGINS),
-    /** Optional notice shown above the explanations, e.g. "Not found in lecture sources (may be from lab)". */
+    /** An id from levelsOf(pack) and originsOf(pack); checkPack verifies both. */
+    level: slug,
+    origin: slug,
+    /** Optional notice shown above the explanations, e.g. "Not covered by the listed sources". */
     note: nonEmpty.optional(),
     sources: z.array(SourceSchema).min(1, 'needs at least one source'),
     status: z.enum(['draft', 'verified', 'flagged-fixed', 'unconfirmed']),
@@ -173,7 +230,7 @@ export const ExamSectionSchema = z.object({
   name: nonEmpty,
   groupIds: z.array(slug).min(1).optional(),
   moduleIds: z.array(slug).min(1).optional(),
-  origins: z.array(z.enum(QUESTION_ORIGINS)).min(1).optional(),
+  origins: z.array(slug).min(1).optional(),
   count: z.number().int().positive(),
 });
 
@@ -192,6 +249,9 @@ export const PackSchema = z.object({
   examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD').optional(),
   examBlueprint: ExamBlueprintSchema,
   modules: z.array(ModuleSchema).min(1),
+  /** Optional: see levelsOf(pack) and originsOf(pack) for what applies when they are absent. */
+  levels: z.array(LevelSchema).min(1).optional(),
+  origins: z.array(OriginSchema).min(1).optional(),
   /** Optional: packs without groups behave as before. Read it with groupsOf(pack). */
   groups: z.array(GroupSchema).optional(),
   scenarios: z.array(ScenarioSchema),

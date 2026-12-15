@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { cardsOf, groupsOf, PackSchema, type Pack } from './schema';
+import { cardsOf, GENERATED_ORIGIN, groupsOf, levelsOf, originsOf, PackSchema, type Pack } from './schema';
 
 /** A card image may be at most this big once encoded (data: URI length). */
 export const MAX_CARD_IMAGE_BYTES = 400 * 1024;
@@ -33,6 +33,28 @@ export function checkPack(pack: Pack): CheckResult {
       topicModule.set(t.id, m.id);
     }
   }
+
+  // Levels and origins: unique ids, and every question and section uses one the pack has.
+  for (const [field, list] of [['levels', pack.levels ?? []], ['origins', pack.origins ?? []]] as const) {
+    const seen = new Set<string>();
+    list.forEach((x, i) => {
+      if (seen.has(x.id)) errors.push({ path: `${field}.${i}.id`, message: `duplicate id "${x.id}"` });
+      seen.add(x.id);
+      // "all" means "every origin" in the drill setup and its links.
+      if (field === 'origins' && x.id === 'all') errors.push({ path: `${field}.${i}.id`, message: '"all" is reserved and cannot be an origin id' });
+    });
+  }
+  const levelIds = new Set(levelsOf(pack).map((l) => l.id));
+  const originIds = new Set([GENERATED_ORIGIN, ...originsOf(pack).map((o) => o.id)]);
+  pack.questions.forEach((q, i) => {
+    if (!levelIds.has(q.level)) errors.push({ path: `questions.${i}.level`, message: `unknown level "${q.level}" (${q.id}); this pack has: ${[...levelIds].join(', ')}` });
+    if (!originIds.has(q.origin)) errors.push({ path: `questions.${i}.origin`, message: `unknown origin "${q.origin}" (${q.id}); this pack has: ${[...originIds].join(', ')}` });
+  });
+  pack.examBlueprint.sections?.forEach((sec, i) => {
+    for (const id of sec.origins ?? []) {
+      if (!originIds.has(id)) errors.push({ path: `examBlueprint.sections.${i}.origins`, message: `unknown origin "${id}"` });
+    }
+  });
 
   // Groups: unique ids, known modules, each module in at most one group.
   const groupIds = new Set<string>();

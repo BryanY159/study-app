@@ -1,7 +1,5 @@
-import type { Question, Source } from '../../pack/schema';
+import { levelsOf, type Question, type Source } from '../../pack/schema';
 import type { PackIndex } from '../../engine/packIndex';
-
-const LEVEL_LABEL = { recall: 'Recall', application: 'Application', clinical: 'Clinical scenario' } as const;
 
 /** "source/<set>/<unit>/reading-2/notes-part-3.txt" → "<Unit> · Reading 2 · Notes part 3" (the first folder is dropped). */
 export function sourceLabel(s: Source): string {
@@ -26,7 +24,7 @@ export function QuestionMeta({ q, ix, extra }: { q: Question; ix: PackIndex; ext
           Instructor's study bank
         </span>
       )}
-      <span className="chip">{LEVEL_LABEL[q.level]}</span>
+      <span className="chip">{levelsOf(ix.pack).find((l) => l.id === q.level)?.label}</span>
       {q.origin === 'course-practice' && <span className="chip practice">Course practice</span>}
       <span className="grow" />
       {extra}
