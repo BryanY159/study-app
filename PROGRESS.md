@@ -261,3 +261,35 @@ Commits on `main` after `v1.5.0`: from `20e2364` (decisions) to the final commit
 - **Q2:** "Drill weakest" drills 3 topics.
 - **Q3:** the first Got it on a new card goes to box 2.
 - Still open from before: the iOS spike result for `REMINDER_DAYS` (still 3).
+
+---
+
+# v3.0.0: subject-neutral packs and code blocks
+
+Plan and approved decisions: [`docs/plans/v3.0.0.md`](docs/plans/v3.0.0.md). Built on branch `v3.0.0`
+(2026-12-14), one commit per milestone. **Not pushed, tagged or deployed.**
+
+| | Milestone | Status |
+|---|---|---|
+| M0 | Plan, frozen v2 pack and v2.3.1 sync-file fixtures | done |
+| M1–M2 | Levels and origins declared by the pack, with the pre-v3.0 fallback | done |
+| M3 | "Follow up later" (flags doc v3), neutral wording, device upgrade test | done |
+| M4 | URL sources | done |
+| M5–M6 | Inline code and code blocks: parser, import rules, display | done |
+| M7 | Sample pack, docs, version 3.0.0 | done |
+
+**Local gate (`scripts/gate.sh`):** passed. Unit 462, e2e 160 passed + 26 skipped, leak guard clean
+(sources and `dist/`), typecheck clean.
+
+- The first gate run had one unit test time out (`drillNav.test.tsx`, "answer 3, go back to 1"). It
+  takes about 0.5 s alone, passed in the other full runs, and the second gate run passed. Nothing was
+  changed for it.
+- Existing tests changed only where the brief changed behavior (flag reason and label, flags doc
+  version, the unconfirmed banner sentence) or a function was renamed (`bankStats` → `originStats`).
+
+**For the content repo:** see "`@study/pack` contract changes" in the plan. Also exported, beyond that
+table: `FileSourceSchema`, `UrlSourceSchema`, `FlagReasonSchema`, `GENERATED_ORIGIN`, and `CheckOptions`
+(an optional second argument to `checkPack` / `parsePack`).
+
+**Manual checks on a real phone:** swipe a long code block inside an answer option (it must scroll, not
+select) and on a flashcard (it must not rate the card).

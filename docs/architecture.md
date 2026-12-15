@@ -29,10 +29,29 @@ A pack is one JSON file, validated by `PackSchema` and then by `checkPack`:
   exam's worth). Every module is in at most one group and every ID must exist. Modules
   in no group are fine. A pack without groups behaves exactly as before;
 - `scenarios[]`: shared stems that several questions refer to by `scenarioId`;
+- optional `levels[]`: `{ id, label }`, and `origins[]`: `{ id, label, shortLabel?, featured? }` (below);
 - `questions[]`: a stable `id` (`q-<prefix>-NNNN`), `topicIds`, `stem`, options
-  `A, B, C…` (each with `correct` and an `explanation`), `level`
-  (recall / application / clinical), `sources[]` (file + locator), and `status`
+  `A, B, C…` (each with `correct` and an `explanation`), `level`, `origin`, `sources[]`
+  (`{ file, locator }` or `{ url, title }`, http and https only), and `status`
   (`draft`, `verified`, `flagged-fixed`, or `unconfirmed` with a `preflag` note).
+
+**Levels and origins.** Read them with `levelsOf(pack)` and `originsOf(pack)`, never from the fields:
+
+- a pack that declares no levels gets `recall`, `application`, `analysis`;
+- `generated` is always a valid origin and has no badge unless a pack declares it;
+- every declared origin shows its label as a badge. A `featured` one also gets a Home tile
+  ("N / M worked through"), a "… only" choice in drill setup and drill links. `shortLabel` is the
+  wording inside sentences ("Drill <shortLabel>") and defaults to `label`;
+- **packs from before v3.0** declare neither. They are recognized by what they use (`clinical`;
+  `course-practice` or `study-bank`) and keep the labels they had. Nothing rewrites them.
+
+**Code in text.** Stems, options, explanations, scenario texts, card fronts and backs and question
+notes may hold `inline code` and fenced blocks with an optional language tag; there is no other
+Markdown and no highlighting. `src/pack/richText.ts` parses it for both the validator and the
+screens. A fence is a line that starts with three backticks. Import rejects an unclosed fence, an
+empty block and a cloze blank inside code; the reload of an already stored pack skips these checks.
+Blocks scroll sideways inside themselves (`contain: inline-size` keeps them from widening the page),
+and a sideways drag that starts on an overflowing block never rates a flashcard.
 
 **Mock exam sections.** `examBlueprint.sections` is an optional list of
 `{ name, groupIds | moduleIds | origins, count }` (exactly one of the three lists). Rules, all checked by `checkPack`:
@@ -93,7 +112,7 @@ See [`test/fixtures/sample-pack.json`](../test/fixtures/sample-pack.json) for a 
   - related cards are offered after a wrong drill answer.
 
   Cards never change question scores or mock assembly; a test guards this.
-- **Flags v2:** flags carry `itemType` (`question` or `card`). Unconfirmed cards get pre-flags.
+- **Flags (v2 on):** flags carry `itemType` (`question` or `card`). Unconfirmed cards get pre-flags.
 
 ## Mock results by section
 
@@ -126,7 +145,7 @@ shows module → topic; modules in no group follow the groups at the top level.
 
 - Three documents, with schemas in `src/storage/docs.ts`:
   - **progress**: attempts, sessions, settings and an active mock;
-  - **flags** (v2);
+  - **flags** (v3);
   - **cards**: flashcard progress.
 
   `MAX_DOC_VERSION` holds the highest version this app reads for each document.
@@ -285,25 +304,20 @@ works by allowlist, so it never names real content:
 - On a `v*` tag, the same job also uploads `dist/`, and a second job deploys it
   to GitHub Pages.
 
-## Study bank, five options and office hours (v2.3.0)
+## Featured origins, five options and flag reasons
 
-- **Origin `study-bank`.** A question with `origin: "study-bank"` gets an "Instructor's study
-  bank" badge next to its topic chip (drill, mock, results review, flags). Home shows a tile with
-  "N / M worked through" (bank questions answered at least once, `bankStats`) and a button to
-  `#/drill?source=bank&filter=unseen`. Drill setup has two combinable choices (v2.3.1): **Questions
-  from** ("All questions" / "Study bank only", the latter shown when the pack has bank questions;
-  `DrillSource`) and **Which ones** ("All" / "Not seen yet" / "Previously missed", `DrillFilter`),
-  each with its count for the current source and topics. The Start button states the total ("Start
-  drill · 167 study bank not seen yet"). Links use `?source=bank&filter=unseen|missed`; the v2.3.0
-  link `?filter=bank` still opens "Study bank only" + "All".
+- **Drill setup** has two combinable choices: **Questions from** ("All questions" or one featured
+  origin, shown when the pack has any; `DrillSource`) and **Which ones** ("All" / "Not seen yet" /
+  "Previously missed", `DrillFilter`), each with its count. Links use
+  `?source=<origin id>&filter=unseen|missed`. `bank` still names the first featured origin, so
+  links from v2.3 keep working (`src/engine/origins.ts`).
 - **`note`.** An optional text on a question, shown as a notice above the options and explanations
-  wherever feedback is shown (drill, results review, flags). Meant for "Not found in lecture
-  sources (may be from lab)".
-- **Five options.** The schema already allowed 2–6 options; v2.3.0 makes sure every screen copes
-  with A–E: the drill, mock and results show option E, the keys A–E and 1–5 answer, and the key
-  hint follows the question's last option.
-- **Flag reason `office-hours`** ("Ask at office hours"). The Flags screen can export only the
-  flags with a chosen reason (`filterFlagsByReason`).
+  wherever feedback is shown (drill, results review, flags).
+- **Five options.** The schema allows 2–6 options; every screen copes with A–E, and the keys A–E and
+  1–5 answer.
+- **Flag reason `follow-up`** ("Follow up later"). It was `office-hours` before v3.0; the old value
+  is accepted wherever it is read (`FlagReasonSchema`). The Flags screen can export only the flags
+  with a chosen reason. The flags doc is version 3, so an older app leaves it untouched.
 
 ## `@study/pack` contract
 
@@ -325,6 +339,15 @@ works by allowlist, so it never names real content:
   - since v2.3.0 (all optional or additive): `QUESTION_ORIGINS` and the origin `study-bank`, the
     optional `note` on a question, `origins` on an exam section, and the flag/pre-flag reason
     `office-hours` in `FLAG_REASONS`. `assembleMock` lets origin sections take precedence.
+- since v3.0.0:
+  - new: `Pack.levels` and `Pack.origins` (optional), `LevelSchema`, `OriginSchema`, `Level`, `Origin`,
+    `levelsOf`, `originsOf`, `DEFAULT_LEVELS`, `GENERATED_ORIGIN`, `FileSourceSchema`,
+    `UrlSourceSchema`, `FileSource`, `UrlSource`, `isUrlSource`, `FlagReasonSchema`, `CheckOptions`
+    (`checkPack` / `parsePack` take `{ code: false }` to skip the code rules);
+  - changed: `Question.level`, `Question.origin` and `ExamSection.origins` are strings, validated by
+    `checkPack`; `Source` is a union; `FLAG_REASONS` has `follow-up` in place of `office-hours`
+    (still accepted, and normalized in parsed output); new code-block errors;
+  - `QUESTION_ORIGINS` is deprecated. `@study/pack/engine` has no new exports.
 - It ships TypeScript source (consumers use `tsx`/Vitest). Its only runtime
   dependency is `zod`, and there's deliberately no `prepare` script, so a git
   install doesn't pull in the app's dev tooling.

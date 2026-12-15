@@ -18,6 +18,7 @@ not make content allowed.**
   unattended run logs progress in `PROGRESS.md` and questions (with the default
   it chose) in `OPEN_QUESTIONS.md`, both in the repo root. They describe app code only and must stay
   generic: no course names, terms or content.
+- **Approved app briefs** live in `docs/briefs/` (generic only).
 - **Content plans stay in the content repo**, along with the intent, spec,
   mockups and v1 history, at **`../study-app-content/docs/`**.
 
@@ -58,6 +59,11 @@ Everything exported from `src/pack/index.ts` and `src/engine/public.ts` is a
 contract with the content repo. Any change to it needs a new version tag and a
 note saying what the content repo must change. Keep `zod` as the only runtime
 dependency, and don't add a `prepare` script.
+
+- Never hardcode a level or origin id outside the pre-v3.0 fallback in `src/pack/schema.ts`; use
+  `levelsOf` / `originsOf`.
+- A new validation rule must not apply when loading already imported packs (`packStore.ts`), or
+  those packs disappear from the device.
 
 ## Releases
 - Push to `main` / PR: CI runs leak guard → typecheck → unit → e2e → build → leak guard on `dist/`.

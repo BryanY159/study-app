@@ -31,6 +31,32 @@
       }
     ]
   },
+  "levels": [
+    {
+      "id": "recall",
+      "label": "Recall"
+    },
+    {
+      "id": "application",
+      "label": "Application"
+    },
+    {
+      "id": "field-case",
+      "label": "Field case"
+    }
+  ],
+  "origins": [
+    {
+      "id": "field-notes",
+      "label": "Field notes"
+    },
+    {
+      "id": "study-bank",
+      "label": "Instructor's study bank",
+      "shortLabel": "study bank",
+      "featured": true
+    }
+  ],
   "modules": [
     {
       "id": "alpha",
@@ -151,6 +177,10 @@
         {
           "file": "source/sample/alpha/reading-1/slides.pdf",
           "locator": "slide 2"
+        },
+        {
+          "url": "https://example.com/orrin/glowroots",
+          "title": "Orrin field guide: glowroots"
         }
       ],
       "status": "verified"
@@ -330,7 +360,7 @@
       ],
       "summary": "Stored light is rationed across the night.",
       "level": "application",
-      "origin": "generated",
+      "origin": "field-notes",
       "sources": [
         {
           "file": "source/sample/alpha/reading-1/slides.pdf",
@@ -405,7 +435,7 @@
           "key": "A",
           "text": "It releases a sweet scent",
           "correct": true,
-          "explanation": "The sample notes describe a sweet scent as the frost warning."
+          "explanation": "The sample notes describe a sweet scent as the frost warning.\n```\nfrost -> scent -> neighbours\n```"
         },
         {
           "key": "B",
@@ -451,7 +481,7 @@
           "key": "A",
           "text": "Nothing at all",
           "correct": false,
-          "explanation": "It still responds to frost itself."
+          "explanation": "It still responds to frost itself. The keeper writes it as `release(scent)`."
         },
         {
           "key": "B",
@@ -611,7 +641,7 @@
         }
       ],
       "summary": "The heat bulb makes ember moss warm.",
-      "level": "clinical",
+      "level": "field-case",
       "origin": "generated",
       "sources": [
         {
@@ -657,7 +687,7 @@
         }
       ],
       "summary": "First remove the cold source.",
-      "level": "clinical",
+      "level": "field-case",
       "origin": "generated",
       "sources": [
         {
@@ -673,7 +703,7 @@
         "gamma-ember-care"
       ],
       "scenarioId": "sc-gamma-0001",
-      "stem": "After the tray is moved, how long until the warm glow returns, according to the notes?",
+      "stem": "After the tray is moved, how long until the warm glow returns, according to the notes?\nThe keeper logs it like this:\n```python\ntray = \"moved\"\nif tray == \"moved\":\n    log(\"check the glow at dusk\")  # a long comment, so that this line has to scroll sideways on a phone\n```",
       "figure": null,
       "type": "single",
       "options": [
@@ -703,7 +733,7 @@
         }
       ],
       "summary": "The glow returns by the next night.",
-      "level": "clinical",
+      "level": "field-case",
       "origin": "generated",
       "sources": [
         {
@@ -875,6 +905,10 @@
         {
           "file": "source/sample/alpha/reading-1/slides.pdf",
           "locator": "slide 2"
+        },
+        {
+          "url": "https://example.com/orrin/glowroots",
+          "title": "Orrin field guide: glowroots"
         }
       ],
       "status": "verified"
@@ -968,7 +1002,7 @@
       ],
       "type": "term",
       "front": "Frost scent",
-      "back": "The sweet scent a skyvine releases to warn its neighbours that frost is coming.",
+      "back": "The sweet scent a skyvine releases to warn its neighbours that frost is coming.\n```python\ndef on_frost(vine):\n    vine.release(\"sweet scent\")\n```",
       "image": null,
       "relatedQuestionIds": [
         "q-beta-0001"
@@ -1048,7 +1082,7 @@
       ],
       "type": "concept",
       "front": "Ember moss stops glowing next to a cold vent. What first?",
-      "back": "Move the tray away from the vent; the warm glow returns by the next night.",
+      "back": "Move the tray away from the vent; the warm glow returns by the next night. Logged as `move(tray)`.",
       "image": null,
       "relatedQuestionIds": [
         "q-gamma-0002",
