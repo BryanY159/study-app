@@ -8,8 +8,7 @@ import { scoreSections } from '../../engine/sections';
 import type { PackIndex } from '../../engine/packIndex';
 import type { ActiveMock, Attempt, ProgressDoc } from '../../storage/docs';
 import { useApp } from '../../state/AppProvider';
-import { FlagButton, OptionPicker, QuestionMeta, Stem } from '../components/QuestionView';
-import { useFlag } from '../components/useFlag';
+import { OptionPicker, QuestionMeta, Stem } from '../components/QuestionView';
 import { navigate } from '../router';
 import { useBreakpoint } from '../useBreakpoint';
 import { Welcome } from './Welcome';
@@ -185,8 +184,6 @@ export function MockRun() {
   const phone = useBreakpoint() === 'phone';
   const qid = m?.questionIds[m.current];
   const q = qid ? ix?.question.get(qid) : undefined;
-  const lastKey = q?.options.at(-1)?.key ?? 'D';
-  const flag = useFlag(q, 'mock');
 
   const patch = useCallback(
     (fn: (m: ActiveMock) => ActiveMock) => updateProgress((p) => (p.activeMock ? { ...p, activeMock: fn(p.activeMock) } : p)),
@@ -224,7 +221,7 @@ export function MockRun() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (flag.isOpen || gridOpen || !m || !q || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (gridOpen || !m || !q || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toUpperCase();
       const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
       const key = byNumber ?? (/^[A-E]$/.test(k) ? k : null);
@@ -232,13 +229,12 @@ export function MockRun() {
       else if (e.key === 'ArrowRight' || e.key === 'Enter') go(m.current + 1);
       else if (e.key === 'ArrowLeft') go(m.current - 1);
       else if (k === 'M') toggleMark();
-      else if (k === 'F') flag.open();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [m, q, pick, go, toggleMark, flag, gridOpen]);
+  }, [m, q, pick, go, toggleMark, gridOpen]);
 
   if (!ix) return <Welcome />;
   if (saved && !samePack) {
@@ -279,16 +275,9 @@ export function MockRun() {
   const answeredCount = m.questionIds.filter((id) => m.answers[id]).length;
   const unanswered = m.questionIds.length - answeredCount;
   const marked = m.marked.includes(q.id);
-  const position = (
-    <span className="small muted" data-testid="mock-position">
-      Question {m.current + 1} of {m.questionIds.length}
-    </span>
-  );
-  const timer = left !== null && !m.hideTimer && (
-    <div className={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label="Time remaining" data-testid="timer">
-      {formatClock(left)}
-    </div>
-  );
+  const last = m.current === m.questionIds.length - 1;
+  const timed = left !== null;
+  const toggleTimer = () => patch((x) => ({ ...x, hideTimer: !x.hideTimer }));
   const grid = (
     <QuestionGrid
       m={m}
@@ -302,104 +291,101 @@ export function MockRun() {
       onSubmit={submit}
     />
   );
-
-  if (phone) {
-    return (
-      <>
-        <header className="run-header">
-          <div className="inner">
-            <div className="grow" style={{ fontWeight: 700 }}>
-              {position}
-            </div>
-            {timer}
-            <button type="button" className="btn small" aria-haspopup="dialog" aria-expanded={gridOpen} onClick={() => setGridOpen(true)}>
-              All questions
-            </button>
-          </div>
-        </header>
-        <main className="page narrow with-bottom-bar">
-          {m.warnings.map((w) => (
-            <div key={w} className="banner warn">
-              {w}
-            </div>
-          ))}
-          <QuestionMeta q={q} ix={ix} extra={<FlagButton flagged={flag.flagged} onClick={flag.open} />} />
-          <Stem q={q} ix={ix} />
-          <OptionPicker q={q} selected={m.answers[q.id] ?? null} onPick={pick} />
-          <p className="small muted">No feedback until you submit. Unanswered questions count as wrong.</p>
-        </main>
-        <div className="bottom-bar" data-testid="bottom-bar">
-          <button type="button" className="btn" onClick={() => go(m.current - 1)} disabled={m.current === 0} aria-label="Previous question">
-            ← Prev
-          </button>
-          <button type="button" className={marked ? 'btn seg grow' : 'btn grow'} aria-pressed={marked} onClick={toggleMark}>
-            {marked ? 'Marked' : 'Mark'}
-          </button>
-          <button type="button" className="btn primary" onClick={() => go(m.current + 1)} disabled={m.current === m.questionIds.length - 1} aria-label="Next question">
-            Next →
-          </button>
-        </div>
-        {gridOpen && (
-          <GridSheet onClose={() => setGridOpen(false)} summary={`${answeredCount} answered · ${m.marked.length} marked`} current={m.current + 1}>
-            {grid}
-          </GridSheet>
-        )}
-        {flag.dialog}
-      </>
-    );
-  }
+  const actions = (
+    <>
+      <button type="button" className="btn mark" aria-pressed={marked} onClick={toggleMark}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill={marked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M6 3h12v18l-6-4-6 4z" />
+        </svg>
+        {marked ? 'Marked' : 'Mark'}
+      </button>
+      <button type="button" className="btn" onClick={() => go(m.current - 1)} disabled={m.current === 0} aria-label="Previous question">
+        Back
+      </button>
+      <button type="button" className="btn primary grow" onClick={() => go(m.current + 1)} disabled={last} aria-label="Next question">
+        Next
+      </button>
+    </>
+  );
 
   return (
     <>
-      <header className="run-header wide">
+      <header className="run-header">
         <div className="inner">
-          <div style={{ fontWeight: 700 }}>Mock exam · {m.questionIds.length} questions</div>
-          <div className="grow muted small">
-            {answeredCount} answered · {m.marked.length} marked
+          <a className="icon-btn" href="#/mock" aria-label="Leave exam">
+            ✕
+          </a>
+          <div className="run-progress">
+            <span data-testid="mock-position">
+              <span className="sr-only">Question </span>
+              {m.current + 1} of {m.questionIds.length}
+            </span>
+            <span> · {answeredCount} answered</span>
+            <span className="progress">
+              <span style={{ width: `${(100 * answeredCount) / m.questionIds.length}%` }} />
+            </span>
           </div>
-          {timer}
+          {timed && (
+            <button type="button" className="timer-pill" onClick={toggleTimer} aria-label={m.hideTimer ? 'Show timer' : 'Hide timer'}>
+              {m.hideTimer ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              ) : (
+                <span className={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label="Time remaining" data-testid="timer">
+                  {formatClock(left)}
+                </span>
+              )}
+            </button>
+          )}
+          {phone && (
+            <button type="button" className="icon-btn" aria-label="All questions" aria-haspopup="dialog" aria-expanded={gridOpen} onClick={() => setGridOpen(true)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+              </svg>
+            </button>
+          )}
         </div>
       </header>
-      <main className="page">
+      <main className={phone ? 'page narrow run with-bottom-bar' : 'page run'}>
         {m.warnings.map((w) => (
           <div key={w} className="banner warn">
             {w}
           </div>
         ))}
-        <div className="grid-aside mock-layout">
-          <section className="card stack-lg">
-            <QuestionMeta
-              q={q}
-              ix={ix}
-              extra={
-                <>
-                  {position}
-                  <FlagButton flagged={flag.flagged} onClick={flag.open} />
-                </>
-              }
-            />
+        {phone ? (
+          <>
+            <QuestionMeta q={q} ix={ix} />
             <Stem q={q} ix={ix} />
             <OptionPicker q={q} selected={m.answers[q.id] ?? null} onPick={pick} />
-            <div className="row">
-              <button type="button" className="btn" onClick={() => go(m.current - 1)} disabled={m.current === 0}>
-                ← Previous
-              </button>
-              <label className="check">
-                <input type="checkbox" checked={marked} onChange={toggleMark} /> Mark for review
-              </label>
-              <span className="grow" />
-              <button type="button" className="btn primary" onClick={() => go(m.current + 1)} disabled={m.current === m.questionIds.length - 1}>
-                Next →
-              </button>
-            </div>
-            <p className="small muted">
-              No feedback until you submit. Unanswered questions count as wrong.<span className="kbd-only"> Keys: A–{lastKey} answer · ←/→ move · M mark · F flag</span>
-            </p>
-          </section>
-          <aside className="card stack mock-grid-col">{grid}</aside>
-        </div>
+          </>
+        ) : (
+          <div className="grid-aside mock-layout">
+            <section className="card stack-lg">
+              <QuestionMeta q={q} ix={ix} />
+              <Stem q={q} ix={ix} />
+              <OptionPicker q={q} selected={m.answers[q.id] ?? null} onPick={pick} />
+              <div className="row mock-actions">{actions}</div>
+            </section>
+            <aside className="card stack mock-grid-col">{grid}</aside>
+          </div>
+        )}
       </main>
-      {flag.dialog}
+      {phone && (
+        <div className="bottom-bar mock-actions" data-testid="bottom-bar">
+          {actions}
+        </div>
+      )}
+      {phone && gridOpen && (
+        <GridSheet
+          onClose={() => setGridOpen(false)}
+          summary={timed && !m.hideTimer ? `${formatClock(left)} left` : `${answeredCount} of ${m.questionIds.length} answered`}
+          current={m.current + 1}
+        >
+          {grid}
+        </GridSheet>
+      )}
     </>
   );
 }
@@ -420,10 +406,22 @@ function QuestionGrid({
   onConfirm: (v: boolean) => void;
   onSubmit: () => void;
 }) {
+  const list = (ids: readonly string[]) => ids.map((id) => m.questionIds.indexOf(id) + 1).sort((a, b) => a - b).join(', ');
   return (
     <>
-      <div className="grid-title" style={{ fontWeight: 600 }}>
-        Questions
+      <div className="legend">
+        <span>
+          <i className="legend-answered" />
+          Answered ({m.questionIds.length - unanswered})
+        </span>
+        <span>
+          <i />
+          Not answered ({unanswered})
+        </span>
+        <span>
+          <i className="legend-marked" />
+          Marked for review ({m.marked.length})
+        </span>
       </div>
       <div className="navgrid" data-testid="navgrid">
         {m.questionIds.map((id, i) => {
@@ -442,23 +440,10 @@ function QuestionGrid({
           );
         })}
       </div>
-      <div className="legend">
-        <span>
-          <i className="legend-answered" />
-          Answered
-        </span>
-        <span>
-          <i className="legend-marked" />
-          Marked
-        </span>
-        <span>
-          <i />
-          Not answered
-        </span>
-      </div>
       {confirming ? (
-        <div className="stack" style={{ gap: 8 }}>
-          <p className="small">{unanswered ? `${unanswered} question${unanswered === 1 ? ' is' : 's are'} unanswered and will count as wrong.` : 'Submit your answers?'}</p>
+        <div className="stack" style={{ gap: 8 }} data-testid="submit-confirm">
+          <p className="small">Unanswered: {unanswered ? list(m.questionIds.filter((id) => !m.answers[id])) : 'none'}</p>
+          <p className="small">Marked: {m.marked.length ? list(m.marked) : 'none'}</p>
           <button type="button" className="btn primary" onClick={onSubmit}>
             Yes, submit
           </button>
@@ -468,7 +453,7 @@ function QuestionGrid({
         </div>
       ) : (
         <button type="button" className="btn primary big" onClick={() => onConfirm(true)}>
-          Submit exam
+          Submit exam…
         </button>
       )}
     </>

@@ -72,7 +72,7 @@ describe('mock results with sections', () => {
     expect(rows[1]).toHaveTextContent('Ember moss: 1 / 3, 33%');
     expect(rows[0]).not.toHaveTextContent('Weakest');
     expect(rows[1]).toHaveTextContent('Weakest');
-    expect(screen.getByTestId('mock-score')).toHaveTextContent('3 / 6');
+    expect(screen.getByTestId('mock-score')).toHaveTextContent('3 of 6 correct');
   });
 
   it('"Drill this section" opens drill setup with that section\'s topics preselected', async () => {

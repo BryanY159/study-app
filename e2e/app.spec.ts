@@ -60,7 +60,7 @@ test('mock exam starts with the blueprint question count', async ({ page }, info
   if (info.project.name === 'phone') await page.getByRole('button', { name: 'All questions' }).click();
   await page.getByRole('button', { name: 'Submit exam' }).click();
   await page.getByRole('button', { name: 'Yes, submit' }).click();
-  await expect(page.getByTestId('mock-score')).toContainText(`/ ${expected}`);
+  await expect(page.getByTestId('mock-score')).toContainText(`of ${expected} correct`);
   expect(errors).toEqual([]);
 });
 

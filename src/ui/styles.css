@@ -556,3 +556,19 @@ kbd { margin-left: 8px; padding: 1px 6px; border: 1px solid currentColor; border
 .key-row { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
 .undo-pill { align-self: center; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; }
 .undo-pill button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Mock exam and results (v3.1) */
+a.icon-btn { text-decoration: none; }
+.timer-pill { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+.timer-pill .timer { font-size: 15px; border-radius: 999px; }
+.mock-actions { display: flex; gap: 8px; }
+.mock-actions .btn { min-height: 44px; }
+.mock-actions .grow { flex: 1; }
+.btn.mark[aria-pressed='true'] { color: var(--accent-ink); border-color: var(--accent-ink); background: var(--accent-tint); }
+.legend-marked { background: var(--mark-dot); }
+.navcell.marked::after { background: var(--mark-dot); }
+.results { display: flex; flex-direction: column; gap: 12px; }
+.results .section-row { flex-wrap: wrap; }
+.section-bar { flex: 1 0 100%; }
+.recap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.review-stem { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

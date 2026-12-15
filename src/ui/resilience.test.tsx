@@ -229,7 +229,7 @@ describe('I-5: an unfinished mock that references a retired question', () => {
         <App />
       </AppProvider>,
     );
-    expect(await screen.findByText('Mock exam · 2 questions')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('mock-position')).toHaveTextContent('of 2'));
     await waitFor(async () => expect(((await store.read('progress')) as ProgressDoc).activeMock?.questionIds).toEqual(['q-a-0001', 'q-a-0002']));
   });
 });

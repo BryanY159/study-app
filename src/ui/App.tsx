@@ -25,7 +25,8 @@ export function App() {
   const phone = useBreakpoint() === 'phone';
   const [a, b, c] = route.parts;
   // Runs (drill, mock, card session) use their own focused header.
-  const inRun = (a === 'drill' || a === 'mock' || a === 'cards') && b === 'run';
+  // Full-screen flows: the runs, and a mock's results.
+  const inRun = ((a === 'drill' || a === 'mock' || a === 'cards') && b === 'run') || (a === 'mock' && b === 'results');
 
   let screen;
   if (a === 'drill' && b === 'run') screen = <DrillRun />;

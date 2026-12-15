@@ -15,7 +15,7 @@ test('mock results: a score per section, Drill this section, and the history lin
   await page.getByRole('button', { name: 'Yes, submit' }).click();
 
   // Nothing was answered, so every section scores 0 and none is singled out as weakest.
-  await expect(page.getByTestId('mock-score')).toContainText('/ 8');
+  await expect(page.getByTestId('mock-score')).toContainText('of 8 correct');
   const rows = page.getByTestId('section-row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('First season: 0 / 3, 0%');
