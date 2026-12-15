@@ -1,5 +1,6 @@
 import { isUrlSource, levelsOf, originsOf, type FileSource, type Question, type UrlSource } from '../../pack/schema';
 import type { PackIndex } from '../../engine/packIndex';
+import { RichText } from './RichText';
 
 /** "source/<set>/<unit>/reading-2/notes-part-3.txt" → "<Unit> · Reading 2 · Notes part 3" (the first folder is dropped). */
 export function sourceLabel(s: FileSource): string {
@@ -53,12 +54,12 @@ export function Stem({ q, ix }: { q: Question; ix: PackIndex }) {
       {scenario && (
         <div className="scenario" data-testid="scenario">
           <div className="label">Scenario</div>
-          {scenario.text}
+          <RichText text={scenario.text} />
           {scenario.figure && <Figure file={scenario.figure.file} caption={scenario.figure.caption} />}
         </div>
       )}
       <p className="stem" data-testid="stem">
-        {q.stem}
+        <RichText text={q.stem} />
       </p>
       {q.figure && <Figure file={q.figure.file} caption={q.figure.caption} />}
     </>
@@ -99,7 +100,9 @@ export function OptionPicker({ q, selected, onPick }: { q: Question; selected: s
         >
           <span className="key">{o.key}</span>
           <span className="body">
-            <span className="text">{o.text}</span>
+            <span className="text">
+              <RichText text={o.text} />
+            </span>
           </span>
         </button>
       ))}
@@ -113,7 +116,7 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
     <div className="options" data-testid="feedback">
       {q.note && (
         <div className="banner warn" role="note" data-testid="question-note">
-          {q.note}
+          <RichText text={q.note} />
         </div>
       )}
       {q.options.map((o) => {
@@ -123,10 +126,14 @@ export function OptionFeedback({ q, chosen }: { q: Question; chosen: readonly st
           <div key={o.key} className={`option ${cls}`}>
             <span className="key">{o.key}</span>
             <div className="body">
-              <span className="text">{o.text}</span>
+              <span className="text">
+                <RichText text={o.text} />
+              </span>
               {o.correct && <span className="tag ok">{picked ? 'Your answer · Correct' : 'Correct answer'}</span>}
               {!o.correct && picked && <span className="tag bad">Your answer · Incorrect</span>}
-              <p className="why">{o.explanation}</p>
+              <p className="why">
+                <RichText text={o.explanation} />
+              </p>
             </div>
           </div>
         );

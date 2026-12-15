@@ -1,3 +1,4 @@
+import { plainPreview } from '../../pack/richText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, INTERVAL_DAYS, localDay, nextBox, requeueAgain, type Rating } from '../../engine/leitner';
 import { cardsOf, type Flashcard } from '../../pack/schema';
@@ -25,7 +26,7 @@ export function CardRun() {
   const [last, setLast] = useState<{ undo: CardUndo; before: CardRunState } | null>(null);
   const [flagOpen, setFlagOpen] = useState(false);
   // The drag start lives in a ref: pointer events can arrive faster than React re-renders.
-  const dragStart = useRef<{ x0: number; y0: number } | null>(null);
+  const dragStart = useRef<{ x0: number; y0: number; inCode: boolean } | null>(null);
   const [dragDx, setDragDx] = useState(0);
   const cardEl = useRef<HTMLDivElement>(null);
 
@@ -114,11 +115,13 @@ export function CardRun() {
 
   const pointer = {
     onPointerDown: (e: React.PointerEvent) => {
-      dragStart.current = { x0: e.clientX, y0: e.clientY };
+      // A sideways drag on a code block that overflows scrolls the code; it never rates the card.
+      const code = (e.target as Element).closest('.code-scroll');
+      dragStart.current = { x0: e.clientX, y0: e.clientY, inCode: !!code && code.scrollWidth > code.clientWidth };
       setDragDx(0);
     },
     onPointerMove: (e: React.PointerEvent) => {
-      if (dragStart.current && run.flipped) setDragDx(e.clientX - dragStart.current.x0);
+      if (dragStart.current && !dragStart.current.inCode && run.flipped) setDragDx(e.clientX - dragStart.current.x0);
     },
     onPointerUp: (e: React.PointerEvent) => {
       const start = dragStart.current;
@@ -127,7 +130,7 @@ export function CardRun() {
       if (!start) return;
       const ddx = e.clientX - start.x0;
       const ddy = e.clientY - start.y0;
-      const r = swipeRating(ddx, ddy, run.flipped);
+      const r = start.inCode ? null : swipeRating(ddx, ddy, run.flipped);
       if (r) rate(r);
       else if (!run.flipped && Math.abs(ddx) < 10 && Math.abs(ddy) < 10) flip();
     },
@@ -189,7 +192,7 @@ export function CardRun() {
         </div>
         {/* Announces the answer when the card flips (screen readers). */}
         <p className="sr-only" aria-live="polite" data-testid="card-live">
-          {run.flipped ? `Answer: ${card.back}` : ''}
+          {run.flipped ? `Answer: ${plainPreview(card.back)}` : ''}
         </p>
         {!phone && <RatingButtons flipped={run.flipped} onFlip={flip} onRate={rate} hint={hint} />}
         {last && (

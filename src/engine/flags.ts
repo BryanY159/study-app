@@ -13,6 +13,11 @@ export const REASON_LABEL: Record<FlagReason, string> = {
 
 const sourceList = (sources: readonly Source[]): string => sources.map((s) => (isUrlSource(s) ? `${s.title} (${s.url})` : `${s.file} (${s.locator})`)).join('; ');
 
+// Text with a code block needs its own lines in Markdown, or the fence is not read as one.
+const hasBlock = (text: string) => text.includes('```');
+const mdField = (label: string, text: string) => (hasBlock(text) ? `${label}\n\n${text}` : `${label} ${text}`);
+const mdOption = (key: string, text: string, mark: string) => (hasBlock(text) ? `- ${key}.${mark}\n\n  ${text.replace(/\n/g, '\n  ')}` : `- ${key}. ${text}${mark}`);
+
 export type FlagState = 'open' | 'resolved' | 'missing';
 
 /**
@@ -119,7 +124,7 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
       if (f.source === 'preflag') lines.push(`- Pre-flagged in the pack: ${c?.preflag?.note ?? ''}`);
       lines.push(`- Comment: ${f.comment.trim() || '(none)'}`, '');
       if (c) {
-        lines.push(`**Card (${c.type}):** ${c.front}`, '', `**Answer:** ${c.back}`);
+        lines.push(mdField(`**Card (${c.type}):**`, c.front), '', mdField('**Answer:**', c.back));
         if (c.type === 'diagram') lines.push(`Asks about label: ${c.label}`);
         lines.push(`Sources: ${sourceList(c.sources)}`, '');
       } else {
@@ -133,8 +138,8 @@ export function flagsToMarkdown(flags: readonly Flag[], packs: readonly Pack[], 
     if (f.source === 'preflag') lines.push(`- Pre-flagged in the pack: ${q?.preflag?.note ?? ''}`);
     lines.push(`- Comment: ${f.comment.trim() || '(none)'}`, '');
     if (q) {
-      lines.push(`**Stem:** ${q.stem}`, '');
-      for (const o of q.options) lines.push(`- ${o.key}. ${o.text}${o.correct ? '  ✅' : ''}`);
+      lines.push(mdField('**Stem:**', q.stem), '');
+      for (const o of q.options) lines.push(mdOption(o.key, o.text, o.correct ? '  ✅' : ''));
       lines.push('', `Keyed answer: ${correctKeys(q).join(', ')}`);
       lines.push(`Sources: ${sourceList(q.sources)}`, '');
     } else {

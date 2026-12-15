@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Question } from '../../pack/schema';
 import { featuredOrigins, sourceParam } from '../../engine/origins';
+import { plainPreview } from '../../pack/richText';
 import { pct } from '../../engine/scoring';
 import { scoreSections, sectionTopicIds, weakestSectionIndex } from '../../engine/sections';
 import { useApp } from '../../state/AppProvider';
@@ -157,12 +158,13 @@ function ReviewItem({ n, q, chosen, correct }: { n: number; q: Question; chosen:
   const { ix } = useApp();
   const flag = useFlag(q, 'review');
   if (!ix) return null;
+  const preview = plainPreview(q.stem);
   return (
     <details className="card" style={{ padding: '14px 18px' }}>
       <summary style={{ cursor: 'pointer', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <strong>Q{n}</strong>
         <span className={`chip ${correct ? 'ok' : 'bad'}`}>{correct ? 'Correct' : chosen.length ? 'Incorrect' : 'Unanswered'}</span>
-        <span style={{ flex: '1 1 300px' }}>{q.stem.length > 120 ? q.stem.slice(0, 120) + '…' : q.stem}</span>
+        <span style={{ flex: '1 1 300px' }}>{preview.length > 120 ? preview.slice(0, 120) + '…' : preview}</span>
       </summary>
       <div className="stack-lg" style={{ marginTop: 16 }}>
         <QuestionMeta q={q} ix={ix} extra={<button type="button" className="btn small" onClick={flag.open}>{flag.flagged ? 'Edit flag' : 'Flag this question'}</button>} />

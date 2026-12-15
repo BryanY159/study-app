@@ -25,6 +25,8 @@ export const contrast = (a: string, b: string) => {
 const TEXT_PAIRS: [string, string][] = [
   ['text', 'bg'],
   ['text', 'surface'],
+  ['text', 'surface-sunken'],
+  ['muted', 'surface-sunken'],
   ['text-2', 'surface'],
   ['muted', 'surface'],
   ['muted', 'bg'],
