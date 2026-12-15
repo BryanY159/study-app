@@ -80,6 +80,7 @@ test('a device with v2.3.1 data keeps its pack, progress, card boxes and flags',
 
 test('a v2-format pack and a v2.3.1 sync file import', async ({ page }) => {
   await importPack(page, '/', PACK);
+  await page.goto('/#/data');
   await page.getByTestId('sync-input').setInputFiles(SYNC);
   // Reload the instant success is reported, with no wait at all: everything must already be saved.
   await page.evaluate(() => {

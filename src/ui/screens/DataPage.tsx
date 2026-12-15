@@ -4,23 +4,11 @@ import { useApp } from '../../state/AppProvider';
 import { ExportButton } from '../components/SyncExport';
 import { useSyncImport } from '../components/SyncImport';
 
-/** FR-7 history, FR-8 pack import, sync export/import (backup and moving between devices). */
+/** Sync export/import (backup and moving between devices). */
 export function DataPage() {
-  const { packs, ix, importPack, setActivePack, meta, persistence } = useApp();
+  const { meta, persistence } = useApp();
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-  const packInput = useRef<HTMLInputElement>(null);
   const syncInput = useRef<HTMLInputElement>(null);
-
-  const onPack = async (file: File | undefined) => {
-    if (!file) return;
-    const r = await importPack(await file.text());
-    setMsg(
-      r.ok
-        ? { kind: 'ok', text: `Imported “${r.pack.title}” v${r.pack.version} (${r.pack.questions.length} questions)${r.replaced !== null ? `, replacing v${r.replaced}. Your progress carries over.` : '.'}` }
-        : { kind: 'error', text: r.error },
-    );
-    if (packInput.current) packInput.current.value = '';
-  };
 
   const sync = useSyncImport((r) => {
     if (r.ok) setMsg({ kind: 'ok', text: r.how === 'merge' ? 'Merged the sync file into this device.' : 'Replaced this device’s data with the file.' });
@@ -62,33 +50,6 @@ export function DataPage() {
           <input ref={syncInput} type="file" accept=".json,application/json" hidden data-testid="sync-input" onChange={(e) => onSyncFile(e.target.files?.[0])} />
         </div>
         {sync.panel}
-      </section>
-
-      <section className="card stack">
-        <h2>Question packs</h2>
-        {packs.map((p) => (
-          <div key={p.packId} className="list-row">
-            <div>
-              <div style={{ fontWeight: 600 }}>{p.title}</div>
-              <div className="small muted">
-                {p.packId} · version {p.version} · {p.questions.length} questions
-              </div>
-            </div>
-            {ix?.pack.packId === p.packId ? (
-              <span className="chip accent">In use</span>
-            ) : (
-              <button type="button" className="btn small" onClick={() => setActivePack(p.packId)}>
-                Use this pack
-              </button>
-            )}
-          </div>
-        ))}
-        <div className="row">
-          <button type="button" className="btn" onClick={() => packInput.current?.click()}>
-            Import pack…
-          </button>
-          <input ref={packInput} type="file" accept=".json,application/json" hidden data-testid="pack-input" onChange={(e) => onPack(e.target.files?.[0])} />
-        </div>
       </section>
 
     </main>

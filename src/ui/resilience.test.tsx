@@ -236,13 +236,13 @@ describe('I-5: an unfinished mock that references a retired question', () => {
 
 describe('I-3: importing a pack', () => {
   async function importFile(p: Pack) {
-    window.location.hash = '#/data';
+    window.location.hash = '#/packs';
     render(
       <AppProvider store={new MemoryDataStore()} bundledPacks={[pack]} loadImported={noImports} saveImported={noSave}>
         <App />
       </AppProvider>,
     );
-    await screen.findByRole('heading', { name: 'Data and sync' });
+    await screen.findByRole('heading', { name: 'Manage packs' });
     fireEvent.change(screen.getByTestId('pack-input'), { target: { files: [new File([JSON.stringify(p)], 'pack.json')] } });
     return (await screen.findByTestId('data-message')).textContent;
   }

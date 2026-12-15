@@ -4,9 +4,9 @@ import path from 'node:path';
 /** The synthetic sample pack. The app ships with no pack, so every flow imports this one first. */
 export const SAMPLE_PACK = path.resolve('test/fixtures/sample-pack.json');
 
-/** Import a pack file through History & data → Import pack…, the same way a user does. */
+/** Import a pack file through Manage packs → Import a pack, the same way a user does. */
 export async function importPack(page: Page, url: string, file = SAMPLE_PACK, questions = 16) {
-  await page.goto(url + '#/data');
+  await page.goto(url + '#/packs');
   await page.getByTestId('pack-input').setInputFiles(file);
   await expect(page.getByTestId('data-message')).toContainText(`${questions} questions`);
 }

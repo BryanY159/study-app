@@ -6,6 +6,7 @@ import { useApp } from '../state/AppProvider';
 import { useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
 import { DataPage } from './screens/DataPage';
+import { PacksPage } from './screens/PacksPage';
 import { ProgressPage } from './screens/ProgressPage';
 import { DrillRun } from './screens/DrillRun';
 import { DrillSetup } from './screens/DrillSetup';
@@ -37,7 +38,8 @@ export function App() {
   else if (a === 'cards' && b === 'run') screen = <CardRun />;
   else if (a === 'cards') screen = <CardSetup key={route.query.toString()} route={route} />;
   else if (a === 'flags') screen = <Flags />;
-  else if (a === 'data' || a === 'packs') screen = <DataPage />;
+  else if (a === 'data') screen = <DataPage />;
+  else if (a === 'packs') screen = <PacksPage />;
   else if (a === 'progress') screen = <ProgressPage />;
   else if (a === 'settings' && b === 'icon') screen = <IconPicker />;
   else if (a === 'settings') screen = <Settings />;

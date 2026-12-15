@@ -7,7 +7,8 @@ import type { DataStore, Meta, MetaStore, SetAsideCopy } from '../storage/DataSt
 import { nextState, type Rating } from '../engine/leitner';
 import { cardKey, emptyCards, type Attempt, type CardsDoc, type CardStateDoc, type Flag, type FlagsDoc, type ProgressDoc, type Session } from '../storage/docs';
 import { loadDocs } from '../storage/load';
-import { choosePacks, loadImportedPacks, saveImportedPack } from '../storage/packStore';
+import { choosePacks, loadImportedPacks, removeImportedPack, saveImportedPack } from '../storage/packStore';
+import { applyResetsToCards, applyResetsToProgress } from '../storage/reset';
 import { noUpdates, type UpdateSource } from '../pwa/updates';
 import { browserShareEnv, type ShareEnv } from '../storage/backup';
 import { requestPersistence, type Persistence, type StorageManagerLike } from '../storage/persist';
@@ -105,6 +106,10 @@ export interface AppActions {
   /** Merge: adds what the file has that this device doesn't (sync rules, see sync.ts). */
   mergeSyncFile: (b: Pick<SyncFile, 'progress' | 'flags'> & { cards?: CardsDoc }) => Promise<void>;
   setActivePack: (packId: string) => void;
+  /** Delete this pack's answers, sessions and card boxes (flags stay). */
+  resetPack: (packId: string) => void;
+  /** Take the pack off this device; progress, flags and card boxes are kept. */
+  removePack: (packId: string) => Promise<void>;
   setCardRun: (r: CardRun | null) => void;
   /** Rate a card: logs the review and (unless cramming) moves it between boxes. Returns what Undo needs. */
   rateCard: (a: { packId: string; cardId: string; rating: Rating; cram: boolean; examDate?: string }) => CardUndo;
@@ -148,6 +153,7 @@ interface Props {
   /** Tests pass these to skip IndexedDB. */
   loadImported?: () => Promise<Pack[]>;
   saveImported?: (p: Pack) => Promise<void>;
+  removeImported?: (packId: string) => Promise<void>;
   /** Device-local values (the raw store under `store`). Tests may omit it. */
   meta?: MetaStore;
   storageManager?: StorageManagerLike | null;
@@ -159,7 +165,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function AppProvider({ store, bundledPacks, loadImported = loadImportedPacks, saveImported = saveImportedPack, meta: metaStore, storageManager = null, shareEnv, updates = noUpdates, now = defaultNow, loadTimeoutMs = 20_000, children }: Props) {
+export function AppProvider({ store, bundledPacks, loadImported = loadImportedPacks, saveImported = saveImportedPack, removeImported = removeImportedPack, meta: metaStore, storageManager = null, shareEnv, updates = noUpdates, now = defaultNow, loadTimeoutMs = 20_000, children }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [packs, setPacks] = useState<Pack[]>(bundledPacks);
@@ -374,6 +380,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
           return { ok: false, error: `You already have this pack (v${r.pack.version}). Nothing to import.` };
         }
         await saveImported(r.pack);
+        patchMeta({ packImportedAt: { ...latestMeta.current.packImportedAt, [r.pack.packId]: now().toISOString() } });
         setPacks((ps) => choosePacks(ps.filter((p) => p.packId !== r.pack.packId), [r.pack]));
         return { ok: true, pack: r.pack, replaced: current ? current.version : null };
       },
@@ -419,6 +426,15 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       },
       setNewCardsPerDay: (n) => updateProgress((p) => ({ ...p, settings: { ...p.settings, newCardsPerDay: Math.max(0, Math.min(500, Math.round(n))) } })),
       updateSettings: (patch) => updateProgress((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
+      resetPack: (packId) => {
+        const at = now().toISOString();
+        updateProgress((p) => applyResetsToProgress({ ...p, packResets: { ...p.packResets, [packId]: at } }));
+        updateCards((c) => applyResetsToCards({ ...c, packResets: { ...c.packResets, [packId]: at } }));
+      },
+      removePack: async (packId) => {
+        await removeImported(packId);
+        setPacks((ps) => ps.filter((p) => p.packId !== packId));
+      },
       setActivePack: (packId) => updateProgress((p) => ({ ...p, settings: { ...p.settings, activePackId: packId } })),
       setDeviceLabel: (label) => patchMeta({ deviceLabel: cleanLabel(label) || undefined }),
       setAppearance: (patch) => {
@@ -429,7 +445,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
       markExported: () => patchMeta({ lastExportAt: now().toISOString(), reminderSnoozedUntil: undefined }),
       snoozeReminder: (until) => patchMeta({ reminderSnoozedUntil: until }),
     }),
-    [ix, now, packs, patchMeta, saveImported, updateFlags, updateProgress, updateCards, meta.deviceLabel],
+    [ix, now, packs, patchMeta, saveImported, removeImported, updateFlags, updateProgress, updateCards, meta.deviceLabel],
   );
 
   if (loadError) return <StartupError title="Your saved data couldn't be loaded" error={loadError} />;

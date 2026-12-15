@@ -58,6 +58,8 @@ export const ProgressDocSchema = z.object({
   updatedAt: z.string().default(''),
   /** When she last restored a backup: a copy restored earlier only contributes what came after this. */
   restoredAt: z.string().default(''),
+  /** v3.1: packId → when its progress was reset; older entries are dropped again after merges. */
+  packResets: z.record(z.string(), z.string()).optional(),
   attempts: z.array(AttemptSchema),
   sessions: z.array(SessionSchema),
   activeMock: ActiveMockSchema.nullable(),
@@ -165,6 +167,7 @@ export const CardsDocSchema = z.object({
   schemaVersion: z.literal(1),
   updatedAt: z.string().default(''),
   restoredAt: z.string().default(''),
+  packResets: z.record(z.string(), z.string()).optional(),
   states: z.record(z.string(), CardStateSchema).default({}),
   reviews: z.array(CardReviewSchema).default([]),
   /** Undone reviews (Undo in a card session). */

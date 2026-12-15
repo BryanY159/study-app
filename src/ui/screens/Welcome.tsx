@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { browserPlatform } from '../../pwa/platform';
+import { iconPath } from '../../pwa/appIcon';
 import { useApp } from '../../state/AppProvider';
 import { navigate } from '../router';
 
@@ -9,7 +10,7 @@ import { navigate } from '../router';
  * Also shown on any screen that needs a pack while none is loaded.
  */
 export function Welcome() {
-  const { importPack } = useApp();
+  const { importPack, appearance } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const { platform, installed } = useMemo(browserPlatform, []);
@@ -25,32 +26,26 @@ export function Welcome() {
   };
 
   return (
-    <main className="page narrow" data-testid="welcome">
-      <div className="stack">
-        <h1>Welcome to Study</h1>
-        <p className="muted">The app doesn’t contain any study material. You add it by importing a pack file, and it stays on this device.</p>
+    <main className="page narrow welcome" data-testid="welcome">
+      <div className="welcome-head">
+        <img src={iconPath(appearance.icon)} alt="" width={96} height={96} />
+        <h1>Study</h1>
       </div>
       <ol className="welcome-steps">
         {!installed && (
           <li className="card stack">
-            <h2>{touch ? 'Add it to your Home Screen' : 'Install it (optional)'}</h2>
-            <p className="muted">{touch ? 'Then it opens from its own icon and works offline, like an app.' : 'It gets its own window and works offline.'}</p>
-            <div className="row">
-              <a className="btn" href="#/install">
-                Show me how
-              </a>
-            </div>
+            <h2>{touch ? 'Add to Home Screen' : 'Install'}</h2>
+            <a className="btn big" href="#/install">
+              Show me how
+            </a>
           </li>
         )}
         <li className="card stack">
-          <h2>Import your pack</h2>
-          <p className="muted">Choose the pack file (.json) you were given, from Files, Downloads, AirDrop or a cloud drive.</p>
-          <div className="row">
-            <button type="button" className="btn primary big" onClick={() => input.current?.click()}>
-              Import a pack
-            </button>
-            <input ref={input} type="file" accept=".json,application/json" hidden data-testid="welcome-pack-input" onChange={(e) => onFile(e.target.files?.[0])} />
-          </div>
+          <h2>Import a pack</h2>
+          <button type="button" className="btn primary big" onClick={() => input.current?.click()}>
+            Choose pack file
+          </button>
+          <input ref={input} type="file" accept=".json,application/json" hidden data-testid="welcome-pack-input" onChange={(e) => onFile(e.target.files?.[0])} />
           {error && (
             <div className="banner error" role="alert" data-testid="welcome-error">
               {error}
@@ -58,9 +53,9 @@ export function Welcome() {
           )}
         </li>
       </ol>
-      <p className="small">
-        <a href="#/data">Have a sync file from another device?</a> Import the pack first, then import the sync file on the History &amp; data page.
-      </p>
+      <a className="link-action welcome-restore" href="#/data">
+        Restore from a sync file
+      </a>
     </main>
   );
 }

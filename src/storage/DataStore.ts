@@ -44,6 +44,8 @@ export interface Meta {
   persisted?: boolean;
   /** ISO time the pre-v1.5 localStorage data was moved into IndexedDB. */
   legacyMigratedAt?: string;
+  /** packId → ISO time its current version was imported on this device. */
+  packImportedAt?: Record<string, string>;
   /** How the app looks on this device (theme, accent, corners, shadows, laptop navigation, icon). Never synced. */
   appearance?: Partial<Record<'theme' | 'accent' | 'corners' | 'shadows' | 'laptopNav' | 'icon', unknown>>;
 }

@@ -25,6 +25,10 @@ export async function saveImportedPack(pack: Pack): Promise<void> {
   await set(KEY, [...others, pack], store());
 }
 
+export async function removeImportedPack(packId: string): Promise<void> {
+  await set(KEY, (await loadRaw()).filter((p) => (p as { packId?: unknown } | null)?.packId !== packId), store());
+}
+
 export async function clearImportedPacks(): Promise<void> {
   await del(KEY, store());
 }

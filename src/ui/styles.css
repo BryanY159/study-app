@@ -572,3 +572,17 @@ a.icon-btn { text-decoration: none; }
 .section-bar { flex: 1 0 100%; }
 .recap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .review-stem { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Manage packs and Welcome (v3.1) */
+.packs, .welcome { display: flex; flex-direction: column; gap: 12px; }
+.pack-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.pack-card h2 { margin: 0; }
+.pack-card .pack-badge { width: 40px; height: 40px; }
+.pack-menu { display: flex; flex-direction: column; flex-basis: 100%; border-top: 1px solid var(--divider); }
+.pack-menu button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pack-menu button.destructive { color: var(--destructive); }
+button.dashed { min-height: 48px; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); background: none; color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.welcome-head { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 16px; }
+.welcome-head img { display: block; }
+.welcome-head h1 { margin: 0; }
+.welcome-restore { align-self: center; }
