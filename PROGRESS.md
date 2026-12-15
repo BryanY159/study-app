@@ -267,7 +267,7 @@ Commits on `main` after `v1.5.0`: from `20e2364` (decisions) to the final commit
 # v3.0.0: subject-neutral packs and code blocks
 
 Plan and approved decisions: [`docs/plans/v3.0.0.md`](docs/plans/v3.0.0.md). Built on branch `v3.0.0`
-(2026-12-14), one commit per milestone. **Not pushed, tagged or deployed.**
+(2026-12-14), one commit per milestone. Pushed, with a pull request into `main`. **Not tagged or deployed.**
 
 | | Milestone | Status |
 |---|---|---|
@@ -293,3 +293,20 @@ table: `FileSourceSchema`, `UrlSourceSchema`, `FlagReasonSchema`, `GENERATED_ORI
 
 **Manual checks on a real phone:** swipe a long code block inside an answer option (it must scroll, not
 select) and on a flashcard (it must not rate the card).
+
+## After the first push (2026-12-14)
+
+- **A sync-file import now finishes saving before it says so.** Merge and Replace used to queue three writes
+  and report success at once, so a reload right then lost data (reproduced on WebKit). Both now wait for every
+  write, show "Saving…", hold in-app navigation and warn before a reload or close (iOS Safari may not show
+  that warning, so force-closing during the save cannot be blocked). A failed write is reported as an error.
+  The upgrade test no longer waits: it reloads the instant success appears.
+- **A screen change could be missed.** `useRoute` started listening for address changes only after the first
+  paint, so a change in that gap left the old screen up. Repeated WebKit tests showed it before and after the
+  fix above; it is gone now (`src/ui/router.test.tsx`).
+- The v1.4 backup test now waits for the success message before leaving the page, as the other sync tests do.
+- The longest `drillNav` test has a 30 s timeout.
+- **Dev server only:** `/sample-pack.json` downloads the invented sample pack, for testing on a phone
+  (`npm run dev -- --host`). Production builds do not have it.
+- Repeated runs: upgrade and sync tests 10× on all three viewports, 180 passed; upgrade tests 40× on phone and
+  tablet, 159 passed and 1 click timeout (see `OPEN_QUESTIONS.md`).

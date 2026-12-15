@@ -41,3 +41,9 @@ where it's used. Please review at the end of the run.
 ## Future idea: say when a stored pack fails to load (v3.0.0)
 - **Today:** `loadImportedPacks` leaves out a stored pack that no longer passes validation, without telling anyone.
 - **Idea:** show a notice naming the pack and the reason. Not part of v3.0.0; no decision needed now.
+
+## Occasional WebKit click timeout in the upgrade test (v3.0.0)
+- **Seen:** once in 160 repeated runs (tablet): the Flags screen had rendered correctly, but clicking "Edit note"
+  timed out waiting for the button to be "stable". No data was missing and no app error was reported.
+- **Cause:** not confirmed. It may be Playwright's WebKit under parallel load. CI retries twice.
+- **Default:** leave the test as it is, and look again if it recurs.
