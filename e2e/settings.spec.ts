@@ -23,3 +23,12 @@ test('appearance and study settings persist across a reload', async ({ page }) =
   await expect(page.getByRole('group', { name: 'Cards per day goal' })).toContainText('25');
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-accent'))).toBe('purple');
 });
+
+test('the header stays one row with a long pack name', async ({ page }) => {
+  test.skip(!test.info().project.name.includes('phone'), 'only the phone header holds the pack switcher by default');
+  await importPack(page, '/');
+  await page.goto('/#/');
+  const gear = (await page.locator('.app-header .gear').boundingBox())!;
+  const name = (await page.locator('.app-header .pack-switch').boundingBox())!;
+  expect(Math.abs(gear.y + gear.height / 2 - (name.y + name.height / 2))).toBeLessThan(8);
+});

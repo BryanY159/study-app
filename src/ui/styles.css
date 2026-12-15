@@ -586,3 +586,6 @@ button.dashed { min-height: 48px; border: 1px dashed var(--border-strong); borde
 .welcome-head img { display: block; }
 .welcome-head h1 { margin: 0; }
 .welcome-restore { align-self: center; }
+/* A long pack name shortens instead of pushing the gear to a second row. */
+.app-header.compact .inner { flex-wrap: nowrap; }
+.app-header.compact .pack-switch { flex: 0 1 auto; min-width: 0; }
