@@ -73,7 +73,7 @@ export function sumBy(node: TreeNode, perTopic: (topicId: string) => number): nu
   return node.topicIds.reduce((n, id) => n + perTopic(id), 0);
 }
 
-/** The nodes above a topic: [group name?, module name]. Used for "Exam 2 › Endocrine" paths. */
+/** The nodes above a topic: [group name?, module name]. Used for "Second season › Ember moss" paths. */
 export function topicPath(ix: PackIndex, topicId: string): string[] {
   const t = ix.topic.get(topicId);
   if (!t) return [];

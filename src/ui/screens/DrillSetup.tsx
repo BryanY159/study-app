@@ -75,7 +75,7 @@ export function DrillSetup({ route }: { route: Route }) {
     navigate('/drill/run');
   };
   const n = count === 'all' ? available : Math.min(count, available);
-  // "Start drill · 167 study bank not seen yet"; with neither choice it stays "N questions".
+  // "Start drill · N study bank not seen yet"; with neither choice it stays "N questions".
   const noun = `question${n === 1 ? '' : 's'}`;
   const filterText = filter === 'unseen' ? 'not seen yet' : filter === 'missed' ? 'previously missed' : '';
   const startText = [n, chosen ? shortLabelOf(chosen) : '', filterText || (chosen || filter === 'all' ? noun : '')].filter((x) => x !== '').join(' ');
