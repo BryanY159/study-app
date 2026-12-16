@@ -97,8 +97,10 @@ See [`test/fixtures/sample-pack.json`](../test/fixtures/sample-pack.json) for a 
   `checkPack` validates the cross-references, image size (≤ 400 KB) and the cloze /
   diagram rules.
 - **Scheduler** (`src/engine/leitner.ts`, pure):
-  - five boxes, with intervals of 0 / 1 / 3 / 7 / 14 days;
-  - Got it moves a card up one box and Again sends it to box 1;
+  - five boxes, with intervals of 1 / 1 / 3 / 7 / 14 days;
+  - Got it moves a card up one box and Again sends it to box 1, due tomorrow;
+  - a review session shuffles its due and new cards together; a missed card returns at most
+    twice (`MAX_AGAIN_REPEATS`), and those retries never change its box or due date;
   - the exam cap keeps due dates no later than the day before the exam;
   - a daily new-card limit (device setting, default 20);
   - cram sessions never change the schedule.
@@ -251,6 +253,14 @@ pressed, so the button states the real number (linked scenario questions are nev
 chip, source and number are remembered per pack on the device; "Skip flagged" is the synced setting
 it always was.
 
+## Compare answers
+
+An unanswered multiple-choice question (Drill, Mock) has a Compare toggle: answers can be moved and
+crossed out. The arrangement rules are pure functions in `src/ui/compare.ts`; it is display only and
+never reaches scoring. In a drill a tap only selects while comparing, and Submit answers. A mock
+saves the arrangement in `activeMock.compare` (optional, device-local); the toggle itself is not
+saved.
+
 ## PWA (installable, offline)
 
 - **Changing the app icon** needs a re-add, and on iOS removing a Home Screen app can delete its
@@ -348,6 +358,9 @@ works by allowlist, so it never names real content:
   - `indexPack`, `toUnits`, `assembleMock`, `mulberry32`, `shuffle`, `randomSeed`;
   - since v2.0.0, the Leitner scheduler: `nextState`, `buildQueue`, `requeueAgain`,
     `deckCounts`, `dueDateFor`, `localDay`, `addDays`, and the box constants;
+  - since v3.3.0: `MAX_AGAIN_REPEATS`; `INTERVAL_DAYS[0]` is 1 (was 0), `buildQueue` shuffles a
+    `due-new` queue, and `requeueAgain` stops after that many returns. The content repo uses
+    none of these, so it needs no change;
   - since v2.1.0, `PackIndex` has `group` and `groupOf`, and `assembleMock` follows
     `examBlueprint.sections` when a pack has them (same results as before when it has none);
   - since v2.3.0 (all optional or additive): `QUESTION_ORIGINS` and the origin `study-bank`, the

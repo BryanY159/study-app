@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, INTERVAL_DAYS, localDay, nextBox, requeueAgain, type Rating } from '../../engine/leitner';
 import { cardsOf, type Flashcard } from '../../pack/schema';
 import { cardKey } from '../../storage/docs';
-import { editableFlag } from '../../engine/flags';
+import { editableFlag, flaggedCardIds } from '../../engine/flags';
 import { useApp, type CardRun as CardRunState, type CardUndo } from '../../state/AppProvider';
 import { CardFace } from '../components/CardFace';
 import { FlagDialog } from '../components/FlagDialog';
@@ -42,8 +42,8 @@ export function CardRun() {
   const rate = useCallback(
     (rating: Rating) => {
       if (!run || !card || !ix || !run.flipped) return;
-      const undo = rateCard({ packId: ix.pack.packId, cardId: card.id, rating, cram: run.mode === 'cram', examDate: ix.pack.examDate });
       const firstTry = !run.rated.some((r) => r.cardId === card.id);
+      const undo = rateCard({ packId: ix.pack.packId, cardId: card.id, rating, cram: run.mode === 'cram', retry: !firstTry, examDate: ix.pack.examDate });
       const queue = rating === 'again' ? requeueAgain(run.queue, run.pos) : run.queue;
       setLast({ undo, before: run });
       setPill(rating === 'again' ? 'Again' : 'Got it');
@@ -114,8 +114,10 @@ export function CardRun() {
   const current = state && !state.fresh ? state.box : undefined;
   const hint = (rating: Rating) => {
     if (cram) return 'practice only';
-    const box = nextBox(current, rating);
-    return `${rating === 'again' ? 'back to ' : ''}box ${box} · ${whenText(INTERVAL_DAYS[box - 1])}`;
+    // A retry keeps the box the miss put it in, whichever button is used.
+    const retry = run.rated.some((r) => r.cardId === card.id);
+    const box = retry ? 1 : nextBox(current, rating);
+    return `${rating === 'again' && !retry ? 'back to ' : ''}box ${box} · ${whenText(INTERVAL_DAYS[box - 1])}`;
   };
   const dx = dragDx;
 
@@ -240,7 +242,7 @@ function RatingButtons({ flipped, onFlip, onRate, hint, keys }: { flipped: boole
 
 /** End of a session: counts, the box spread, the next due day, and what to do next. */
 function CardSummary({ run }: { run: CardRunState }) {
-  const { ix, cards, setCardRun, now } = useApp();
+  const { ix, cards, progress, flags, setCardRun, now } = useApp();
   if (!ix) return null;
   const packId = ix.pack.packId;
   const reviewed = new Set(run.rated.map((r) => r.cardId));
@@ -248,9 +250,16 @@ function CardSummary({ run }: { run: CardRunState }) {
   const firstTryOk = firstTries.filter((r) => r.rating === 'got-it').length;
   const pct = firstTries.length ? Math.round((100 * firstTryOk) / firstTries.length) : 0;
   const boxes = [1, 2, 3, 4, 5].map((b) => [...reviewed].filter((id) => cards.states[cardKey(packId, id)]?.box === b && !cards.states[cardKey(packId, id)]?.fresh).length);
-  const stillLearning = [...reviewed].filter((id) => (cards.states[cardKey(packId, id)]?.box ?? 1) === 1);
+  // Box 1 by the saved state. In practice a new card has none: it counts only if it was missed here.
+  const stillLearning = [...reviewed].filter((id) => {
+    const s = cards.states[cardKey(packId, id)];
+    if (s && !s.fresh) return s.box === 1;
+    return run.rated.some((r) => r.cardId === id && r.rating === 'again');
+  });
   const today = localDay(now());
+  const skipped = progress.settings.hideFlagged ? flaggedCardIds(packId, flags.flags) : null;
   const upcoming = cardsOf(ix.pack)
+    .filter((c) => !skipped?.has(c.id))
     .map((c) => cards.states[cardKey(packId, c.id)])
     .filter((s): s is NonNullable<typeof s> => !!s && !s.fresh && s.dueDate > today)
     .map((s) => s.dueDate)
@@ -293,7 +302,7 @@ function CardSummary({ run }: { run: CardRunState }) {
                 <div className="box-bar" style={{ height: `${Math.max(4, n * 12)}px` }} />
                 <strong>{n}</strong>
                 <span className="small muted">
-                  Box {i + 1} · {i === 0 ? 'today' : `${INTERVAL_DAYS[i]} day${INTERVAL_DAYS[i] === 1 ? '' : 's'}`}
+                  Box {i + 1} · {`${INTERVAL_DAYS[i]} day${INTERVAL_DAYS[i] === 1 ? '' : 's'}`}
                 </span>
               </div>
             ))}

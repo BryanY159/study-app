@@ -72,7 +72,7 @@ function PackSwitch() {
 }
 
 export function Switcher({ onClose }: { onClose: () => void }) {
-  const { packs, ix, cards, progress, setActivePack, now, packName } = useApp();
+  const { packs, ix, cards, progress, flags, setActivePack, now, packName } = useApp();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -88,7 +88,7 @@ export function Switcher({ onClose }: { onClose: () => void }) {
         <h2>Your packs</h2>
         {packs.map((p, i) => {
           const current = p.packId === ix?.pack.packId;
-          const d = dueCards(p, cards, progress, now());
+          const d = dueCards(p, cards, progress, flags.flags, now());
           return (
             <button
               key={p.packId}
@@ -153,8 +153,8 @@ export function TopBar({ route }: { route: Route }) {
 
 /** Tablet and laptop with "Sidebar" (the default). */
 export function Sidebar({ route }: { route: Route }) {
-  const { ix, cards, progress, now } = useApp();
-  const due = ix ? dueCards(ix.pack, cards, progress, now()) : null;
+  const { ix, cards, progress, flags, now } = useApp();
+  const due = ix ? dueCards(ix.pack, cards, progress, flags.flags, now()) : null;
   return (
     <aside className="sidebar" data-testid="sidebar">
       <PackSwitch />

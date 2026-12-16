@@ -48,7 +48,8 @@ export interface CardUndo {
   key: string;
   /** The state before the rating; null = the card was new. */
   prev: CardStateDoc | null;
-  cram: boolean;
+  /** The rating left the schedule alone (cram or retry), so Undo only removes the review. */
+  keptSchedule: boolean;
 }
 
 /** An in-progress drill. Not persisted: every answer is saved as an attempt as it happens. */
@@ -115,8 +116,8 @@ export interface AppActions {
   /** A device-only name; null (or the pack's own title) goes back to the title. */
   renamePack: (pack: Pack, name: string | null) => void;
   setCardRun: (r: CardRun | null) => void;
-  /** Rate a card: logs the review and (unless cramming) moves it between boxes. Returns what Undo needs. */
-  rateCard: (a: { packId: string; cardId: string; rating: Rating; cram: boolean; examDate?: string }) => CardUndo;
+  /** Rate a card: logs the review and, unless cramming or retrying, moves it between boxes. Returns what Undo needs. */
+  rateCard: (a: { packId: string; cardId: string; rating: Rating; cram: boolean; retry?: boolean; examDate?: string }) => CardUndo;
   /** Undo the last rating: the review is removed (tombstoned) and the card's previous state restored. */
   undoRating: (u: CardUndo) => void;
   setNewCardsPerDay: (n: number) => void;
@@ -405,7 +406,8 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
         ]);
       },
       setCardRun,
-      rateCard: ({ packId, cardId, rating, cram, examDate }) => {
+      rateCard: ({ packId, cardId, rating, cram, retry, examDate }) => {
+        const keptSchedule = cram || !!retry;
         const key = cardKey(packId, cardId);
         const at = now();
         const reviewId = newId('rev');
@@ -413,10 +415,10 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
         updateCards((c) => ({
           ...c,
           reviews: [...c.reviews, { id: reviewId, cardKey: key, rating, at: at.toISOString(), device: meta.deviceLabel ?? '', cram }],
-          // A cram session never changes the schedule.
-          states: cram ? c.states : { ...c.states, [key]: nextState(prev && !prev.fresh ? prev : undefined, rating, at, examDate) },
+          // A cram session never changes the schedule, and neither does a retry of a missed card.
+          states: keptSchedule ? c.states : { ...c.states, [key]: nextState(prev && !prev.fresh ? prev : undefined, rating, at, examDate) },
         }));
-        return { reviewId, key, prev, cram };
+        return { reviewId, key, prev, keptSchedule };
       },
       undoRating: (u) => {
         const at = now().toISOString();
@@ -424,7 +426,7 @@ export function AppProvider({ store, bundledPacks, loadImported = loadImportedPa
           const states = { ...c.states };
           // Restore the previous state with a fresh stamp, so the undo wins a merge.
           // A card that was new goes back to "new" (fresh), rather than disappearing, for the same reason.
-          if (!u.cram) states[u.key] = u.prev ? { ...u.prev, updatedAt: at } : { box: 1, dueDate: '0000-00-00', lastReviewedAt: '', updatedAt: at, fresh: true };
+          if (!u.keptSchedule) states[u.key] = u.prev ? { ...u.prev, updatedAt: at } : { box: 1, dueDate: '0000-00-00', lastReviewedAt: '', updatedAt: at, fresh: true };
           return { ...c, states, reviews: c.reviews.filter((r) => r.id !== u.reviewId), undone: [...c.undone, { id: u.reviewId, at }] };
         });
       },

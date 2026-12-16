@@ -2,8 +2,10 @@ import { useShortcuts } from '../useShortcuts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCorrect } from '../../engine/scoring';
 import { newId, useApp } from '../../state/AppProvider';
+import { arrangementFor, type Arrangement } from '../compare';
+import { AnswerChoices } from '../components/AnswerChoices';
 import { RelatedCardsLink } from '../components/CardsTile';
-import { FlagButton, KeyIdea, OptionFeedback, OptionPicker, QuestionMeta, Stem } from '../components/QuestionView';
+import { FlagButton, KeyIdea, OptionFeedback, QuestionMeta, Stem } from '../components/QuestionView';
 import { useFlag } from '../components/useFlag';
 import { arrowsActive, backToCurrent, chipStates, nextWhileViewing, prev, shownIndex, viewAt, type ChipState } from '../drillNav';
 import { navigate } from '../router';
@@ -26,6 +28,13 @@ export function DrillRun() {
   const [whyNot, setWhyNot] = useState<string | null>(null);
   const verdict = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  // Compare: on for one question only; its arrangement is kept while the drill screen is open.
+  const [comparingId, setComparingId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ qid: string; key: string } | null>(null);
+  const [arrangements, setArrangements] = useState<Record<string, Arrangement>>({});
+  const comparing = !!q && !chosen && comparingId === q.id;
+  const arrangement = arrangementFor(q?.options.map((o) => o.key) ?? [], q && arrangements[q.id]);
+  const selected = comparing && picked?.qid === q?.id ? (picked?.key ?? null) : null;
 
   // After answering the live question, bring the feedback into view (on a phone it starts below the options).
   const liveChosen = drill ? drill.answers[drill.questionIds[drill.index]] : undefined;
@@ -69,6 +78,24 @@ export function DrillRun() {
     [drill, q, ix, chosen, recordAttempts, setDrill],
   );
 
+  /** A tap (or an answer key): submits at once, unless comparing, where it only selects. */
+  const choose = (key: string) => {
+    if (!q) return;
+    if (!comparing) return answer(key);
+    if (!arrangement.crossed.includes(key)) setPicked({ qid: q.id, key });
+  };
+
+  const setComparing = (on: boolean) => {
+    setComparingId(on && q ? q.id : null);
+    setPicked(null);
+  };
+
+  const arrange = (next: Arrangement, crossedKey?: string) => {
+    if (!q) return;
+    setArrangements((all) => ({ ...all, [q.id]: next }));
+    if (crossedKey && selected === crossedKey) setPicked(null);
+  };
+
   const finish = useCallback(() => {
     if (drill) endSession(drill.sessionId);
     setDrill(null);
@@ -95,7 +122,7 @@ export function DrillRun() {
     const key = byNumber ?? (/^[A-Z]$/.test(k) && k !== 'F' ? k : null);
     if (!viewing && !chosen && key && q.options.some((o) => o.key === key)) {
       e.preventDefault();
-      answer(key);
+      choose(key);
     } else if ((chosen || viewing) && e.key === 'Enter') {
       e.preventDefault();
       next();
@@ -159,7 +186,7 @@ export function DrillRun() {
           <FlagButton flagged={flag.flagged} onClick={flag.open} />
         </div>
       </header>
-      <main className="page narrow run">
+      <main className={`page narrow run${comparing ? ' comparing' : ''}`}>
         {viewing && (
           <div className="banner reviewing row" data-testid="reviewing">
             <span className="grow">Reviewing question {at + 1}</span>
@@ -170,7 +197,18 @@ export function DrillRun() {
         )}
         <QuestionMeta q={q} ix={ix} />
         <Stem q={q} ix={ix} />
-        {chosen ? <OptionFeedback q={q} chosen={chosen} focused={!expandedAll} /> : <OptionPicker q={q} selected={null} onPick={answer} />}
+        {chosen ? (
+          <OptionFeedback q={q} chosen={chosen} focused={!expandedAll} />
+        ) : (
+          <AnswerChoices q={q} selected={selected} onPick={choose} comparing={comparing} onComparing={setComparing} arrangement={arrangement} onArrange={arrange} />
+        )}
+        {comparing && !viewing && (
+          <div className="card-actions">
+            <button type="button" className="btn primary big" disabled={!selected} onClick={() => selected && answer(selected)}>
+              {selected ? `Submit ${selected}` : 'Submit'}
+            </button>
+          </div>
+        )}
         {(chosen || viewing) && (
           <div className="answer-panel" data-testid="answer-panel" ref={viewing ? undefined : verdict}>
             {chosen && (

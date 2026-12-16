@@ -7,6 +7,7 @@ import {
   INTERVAL_DAYS,
   isLearned,
   localDay,
+  MAX_AGAIN_REPEATS,
   newCardsRatedToday,
   nextBox,
   nextState,
@@ -29,8 +30,8 @@ describe('dates', () => {
 });
 
 describe('boxes and intervals', () => {
-  it('intervals: box 1 same day, 2 → 1 day, 3 → 3, 4 → 7, 5 → 14', () => {
-    expect(INTERVAL_DAYS).toEqual([0, 1, 3, 7, 14]);
+  it('intervals: box 1 and 2 → 1 day, 3 → 3, 4 → 7, 5 → 14', () => {
+    expect(INTERVAL_DAYS).toEqual([1, 1, 3, 7, 14]);
     for (let box = 1; box <= 5; box++) expect(dueDateFor(box, '2026-11-17')).toBe(addDays('2026-11-17', INTERVAL_DAYS[box - 1]));
   });
 
@@ -39,9 +40,13 @@ describe('boxes and intervals', () => {
     expect([1, 2, 3, 4, 5].map((b) => nextBox(b, 'again'))).toEqual([1, 1, 1, 1, 1]);
   });
 
-  it('a new card counts as box 1: first Got it → box 2 (tomorrow), first Again → box 1 (today)', () => {
+  it('a new card counts as box 1: first Got it → box 2 (tomorrow), first Again → box 1 (tomorrow)', () => {
     expect(nextState(undefined, 'got-it', at('2026-11-17'))).toMatchObject({ box: 2, dueDate: '2026-11-18' });
-    expect(nextState(undefined, 'again', at('2026-11-17'))).toMatchObject({ box: 1, dueDate: '2026-11-17' });
+    expect(nextState(undefined, 'again', at('2026-11-17'))).toMatchObject({ box: 1, dueDate: '2026-11-18' });
+  });
+
+  it('a miss is due tomorrow even on the day before the exam', () => {
+    expect(nextState(st(4, '2026-11-17'), 'again', at('2026-11-24'), '2026-11-25')).toMatchObject({ box: 1, dueDate: '2026-11-25' });
   });
 
   it('records when it was reviewed (the newest review wins a sync merge)', () => {
@@ -90,10 +95,18 @@ describe('session queue', () => {
   const states = { k1: st(3, '2026-11-17'), k2: st(1, '2026-11-15'), k3: st(2, '2026-11-17'), k4: st(4, '2026-11-20') }; // k5, k6 new
   const base = { cardKeys: keys, states, today: '2026-11-17', rand: mulberry32(1) };
 
-  it('due first (oldest due, then lowest box, then pack order), then new up to the limit', () => {
-    expect(buildQueue({ ...base, mode: 'due-new', newLeft: 1 })).toEqual(['k2', 'k3', 'k1', 'k5']);
-    expect(buildQueue({ ...base, mode: 'due-new', newLeft: 20 })).toEqual(['k2', 'k3', 'k1', 'k5', 'k6']);
-    expect(buildQueue({ ...base, mode: 'due-new', newLeft: 0 })).toEqual(['k2', 'k3', 'k1']);
+  it('review: all due cards plus new up to the limit, each once', () => {
+    const cards = (newLeft: number) => [...buildQueue({ ...base, mode: 'due-new', newLeft })].sort();
+    expect(cards(1)).toEqual(['k1', 'k2', 'k3', 'k5']);
+    expect(cards(20)).toEqual(['k1', 'k2', 'k3', 'k5', 'k6']);
+    expect(cards(0)).toEqual(['k1', 'k2', 'k3']);
+  });
+
+  it('review: due and new cards are shuffled together, differently for different seeds', () => {
+    const orders = Array.from({ length: 20 }, (_, i) => buildQueue({ ...base, mode: 'due-new', newLeft: 20, rand: mulberry32(i) }));
+    for (const o of orders) expect(new Set(o).size).toBe(5);
+    expect(new Set(orders.map((o) => o.join())).size).toBeGreaterThan(5);
+    expect(orders.some((o) => ['k5', 'k6'].includes(o[0]))).toBe(true); // a new card can come before a due one
   });
 
   it('Due only leaves out new cards; cram takes everything, shuffled, deterministic per seed', () => {
@@ -111,6 +124,19 @@ describe('session queue', () => {
     expect(requeueAgain(q, 3)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'd']); // only 2 left after it → end
     expect(requeueAgain(q, 5)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'f']); // last card → straight after
     expect(requeueAgain(['x'], 0)).toEqual(['x', 'x']);
+  });
+
+  it('a missed card comes back at most twice more', () => {
+    expect(MAX_AGAIN_REPEATS).toBe(2);
+    let q: string[] = ['a', 'b', 'c', 'd', 'e'];
+    let shown = 0;
+    for (let pos = 0; pos < q.length; pos++) {
+      if (q[pos] !== 'a') continue;
+      shown++;
+      q = requeueAgain(q, pos); // missed every time
+    }
+    expect(shown).toBe(3);
+    expect(q.filter((k) => k === 'a')).toHaveLength(3);
   });
 
   it('deck counts: due today, new, learned', () => {

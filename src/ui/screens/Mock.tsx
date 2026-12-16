@@ -9,7 +9,9 @@ import { scoreSections } from '../../engine/sections';
 import type { PackIndex } from '../../engine/packIndex';
 import type { ActiveMock, Attempt, ProgressDoc } from '../../storage/docs';
 import { useApp } from '../../state/AppProvider';
-import { OptionPicker, QuestionMeta, Stem } from '../components/QuestionView';
+import { arrangementFor, restore, type Arrangement } from '../compare';
+import { AnswerChoices } from '../components/AnswerChoices';
+import { QuestionMeta, Stem } from '../components/QuestionView';
 import { navigate } from '../router';
 import { useBreakpoint } from '../useBreakpoint';
 import { Welcome } from './Welcome';
@@ -182,6 +184,8 @@ export function MockRun() {
   const [now, setNow] = useState(Date.now());
   const [confirming, setConfirming] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
+  // Compare turns off on leaving a question; its arrangement is saved with the exam.
+  const [comparingId, setComparingId] = useState<string | null>(null);
   const phone = useBreakpoint() === 'phone';
   const qid = m?.questionIds[m.current];
   const q = qid ? ix?.question.get(qid) : undefined;
@@ -214,7 +218,27 @@ export function MockRun() {
   }, [left, submit]);
 
   const go = useCallback((i: number) => m && patch((x) => ({ ...x, current: Math.max(0, Math.min(x.questionIds.length - 1, i)) })), [m, patch]);
-  const pick = useCallback((key: string) => qid && patch((x) => ({ ...x, answers: { ...x.answers, [qid]: key } })), [qid, patch]);
+  useEffect(() => setComparingId(null), [qid]);
+  const comparing = !!qid && comparingId === qid;
+  const arrangement = arrangementFor(q?.options.map((o) => o.key) ?? [], qid ? m?.compare?.[qid] : undefined);
+  const arrange = (next: Arrangement, crossedKey?: string) =>
+    qid &&
+    patch((x) => ({
+      ...x,
+      compare: { ...x.compare, [qid]: next },
+      // Crossing out the chosen answer leaves the question unanswered.
+      answers: crossedKey && x.answers[qid] === crossedKey ? { ...x.answers, [qid]: null } : x.answers,
+    }));
+  const pick = useCallback(
+    (key: string) =>
+      qid &&
+      patch((x) => {
+        const saved = x.compare?.[qid];
+        // Only an answer key can pick a crossed-out answer: that brings it back.
+        return { ...x, answers: { ...x.answers, [qid]: key }, ...(saved?.crossed.includes(key) ? { compare: { ...x.compare, [qid]: restore(saved, key) } } : {}) };
+      }),
+    [qid, patch],
+  );
   const toggleMark = useCallback(
     () => qid && patch((x) => ({ ...x, marked: x.marked.includes(qid) ? x.marked.filter((id) => id !== qid) : [...x.marked, qid] })),
     [qid, patch],
@@ -225,7 +249,11 @@ export function MockRun() {
     const k = e.key.toUpperCase();
     const byNumber = /^[1-9]$/.test(k) ? String.fromCharCode(64 + Number(k)) : null;
     const key = byNumber ?? (/^[A-E]$/.test(k) ? k : null);
-    if (key && q.options.some((o) => o.key === key)) pick(key);
+    // Enter on a Compare control presses it; it must not also move to the next question.
+    if (e.key === 'Enter' && e.target instanceof HTMLElement && e.target.closest('.answer-tool, .compare-toggle')) return;
+    if (key && q.options.some((o) => o.key === key)) {
+      if (!comparing || !arrangement.crossed.includes(key)) pick(key);
+    }
     else if (e.key === 'ArrowRight' || e.key === 'Enter') go(m.current + 1);
     else if (e.key === 'ArrowLeft') go(m.current - 1);
     else if (k === 'M') toggleMark();
@@ -286,6 +314,18 @@ export function MockRun() {
       }}
       onConfirm={setConfirming}
       onSubmit={submit}
+    />
+  );
+  const choices = (
+    <AnswerChoices
+      q={q}
+      selected={m.answers[q.id] ?? null}
+      onPick={pick}
+      comparing={comparing}
+      onComparing={(on) => setComparingId(on ? q.id : null)}
+      arrangement={arrangement}
+      onArrange={arrange}
+      keepView
     />
   );
   const actions = (
@@ -355,14 +395,14 @@ export function MockRun() {
           <>
             <QuestionMeta q={q} ix={ix} />
             <Stem q={q} ix={ix} />
-            <OptionPicker q={q} selected={m.answers[q.id] ?? null} onPick={pick} />
+            {choices}
           </>
         ) : (
           <div className="grid-aside mock-layout">
             <section className="card stack-lg">
               <QuestionMeta q={q} ix={ix} />
               <Stem q={q} ix={ix} />
-              <OptionPicker q={q} selected={m.answers[q.id] ?? null} onPick={pick} />
+              {choices}
               <div className="row mock-actions">{actions}</div>
             </section>
             <aside className="card stack mock-grid-col">{grid}</aside>
