@@ -5,21 +5,25 @@ import { shuffle, type Rand } from './rng';
 // repo can use it through @study/pack/engine.
 //
 //   box:       1         2       3        4        5
-//   interval:  same day  1 day   3 days   7 days   14 days
+//   interval:  1 day     1 day   3 days   7 days   14 days
 //
-// Got it moves a card up one box (max 5); Again sends it to box 1.
+// Got it moves a card up one box (max 5); Again sends it to box 1, due tomorrow.
+// Inside a session a missed card comes back at most MAX_AGAIN_REPEATS times, and
+// those retries never change its box or due date (the caller skips nextState).
 // A card that has never been rated is "new"; it counts as box 1, so its first
 // Got it puts it in box 2 (see OPEN_QUESTIONS Q3).
 // Exam cap: with an exam date, no due date goes past the day before the exam,
 // so every card comes round at least once before it.
 
-export const INTERVAL_DAYS = [0, 1, 3, 7, 14] as const;
+export const INTERVAL_DAYS = [1, 1, 3, 7, 14] as const;
 export const MAX_BOX = 5;
 /** A card counts as "learned" from this box on (D6). */
 export const LEARNED_BOX = 4;
 export const DEFAULT_NEW_PER_DAY = 20;
 /** Again brings a card back after at least this many other cards in the same session. */
 export const AGAIN_GAP = 3;
+/** A card missed in a session returns at most this many more times in that session. */
+export const MAX_AGAIN_REPEATS = 2;
 
 export type Rating = 'again' | 'got-it';
 
@@ -82,8 +86,8 @@ export type QueueMode = 'due-new' | 'due' | 'cram';
 
 /**
  * The cards for a session, in order.
- *  due-new: due cards (oldest due first, then lowest box, then pack order), then new cards up to the limit left today;
- *  due:     due cards only;
+ *  due-new: all due cards plus new cards (in pack order) up to the limit left today, shuffled together;
+ *  due:     due cards only (oldest due first, then lowest box, then pack order);
  *  cram:    every card in the selection, shuffled; the schedule is not changed by a cram session.
  */
 export function buildQueue(a: {
@@ -105,13 +109,17 @@ export function buildQueue(a: {
     });
   if (a.mode === 'due') return due;
   const fresh = a.cardKeys.filter((k) => !a.states[k]).slice(0, Math.max(0, a.newLeft));
-  return [...due, ...fresh];
+  return shuffle([...due, ...fresh], a.rand);
 }
 
-/** After Again: the card comes back after at least AGAIN_GAP other cards, or at the end if fewer remain. */
+/**
+ * After Again: the card comes back after at least AGAIN_GAP other cards, or at the end if fewer remain.
+ * A card that has already come back MAX_AGAIN_REPEATS times is not queued again.
+ */
 export function requeueAgain(queue: readonly string[], pos: number): string[] {
   const card = queue[pos];
   const out = [...queue];
+  if (queue.slice(0, pos).filter((k) => k === card).length >= MAX_AGAIN_REPEATS) return out;
   const at = Math.min(pos + 1 + AGAIN_GAP, out.length);
   out.splice(at, 0, card);
   return out;

@@ -108,7 +108,7 @@ describe('card session', () => {
     expect(await screen.findByTestId('card-back')).toBeInTheDocument();
     expect(screen.getByTestId('card-live').textContent).toMatch(/^Answer: /); // announced to screen readers
     expect(screen.getByRole('button', { name: /Got its*box 2 · tomorrow/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Agains*back to box 1 · today/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Agains*back to box 1 · tomorrow/ })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '2' });
     await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 10'));
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
@@ -153,6 +153,69 @@ describe('card session', () => {
       expect(Object.values(c.states).every((s) => s.fresh)).toBe(true); // it was new: new again
     });
     expect(screen.queryByTestId('undo')).toBeNull();
+  });
+
+  const rate = (key: '1' | '2') => {
+    fireEvent.keyDown(window, { key: ' ' });
+    fireEvent.keyDown(window, { key });
+  };
+  /** Shrink the session to its first card, so the retries are all of that card. */
+  const oneCard = (api: () => ReturnType<typeof useApp>) => act(() => api().setCardRun({ ...api().cardRun!, queue: api().cardRun!.queue.slice(0, 1) }));
+
+  it('a miss stays in box 1, due tomorrow, whatever the retries say; the session ends after two returns', async () => {
+    const { store, api } = await start();
+    oneCard(api);
+    rate('1');
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 2'));
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('button', { name: /Got it\s*box 1 · tomorrow/ })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: '1' });
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 3 of 3'));
+    rate('1'); // the third miss is not queued again
+    expect(await screen.findByTestId('card-summary')).toBeInTheDocument();
+    await waitFor(async () => expect((await cardsOfStore(store)).reviews).toHaveLength(3));
+    expect(Object.values((await cardsOfStore(store)).states).map((s) => [s.box, s.dueDate])).toEqual([[1, '2026-11-18']]);
+  });
+
+  it('a correct retry does not promote, and Undo walks back a retry and then the first miss', async () => {
+    const { store, api } = await start();
+    oneCard(api);
+    const saved = async () => Object.values((await cardsOfStore(store)).states);
+    rate('1');
+    await waitFor(async () => expect(await saved()).toHaveLength(1));
+    const missed = (await saved())[0];
+    fireEvent.click(screen.getByTestId('undo'));
+    await waitFor(async () => expect((await saved())[0].fresh).toBe(true)); // the first miss is reversed
+    fireEvent.keyDown(window, { key: '1' }); // the card is still flipped
+    await waitFor(() => expect(screen.getByTestId('card-position')).toHaveTextContent('Card 2 of 2'));
+    rate('2');
+    await screen.findByTestId('card-summary');
+    await waitFor(async () => expect((await cardsOfStore(store)).reviews).toHaveLength(2));
+    expect((await saved())[0]).toMatchObject({ box: missed.box, dueDate: missed.dueDate });
+  });
+
+  it('Undo of a retry only removes that review', async () => {
+    const { store, api } = await start();
+    act(() => api().setCardRun({ ...api().cardRun!, queue: api().cardRun!.queue.slice(0, 2) }));
+    rate('1');
+    rate('2');
+    rate('2'); // the retry
+    await screen.findByTestId('card-summary');
+    const before = (await cardsOfStore(store)).states;
+    act(() => api().undoRating({ reviewId: (api().cards.reviews.at(-1))!.id, key: api().cards.reviews.at(-1)!.cardKey, prev: null, keptSchedule: true }));
+    await waitFor(async () => expect((await cardsOfStore(store)).reviews).toHaveLength(2));
+    expect((await cardsOfStore(store)).states).toEqual(before);
+  });
+
+  it('practice: the box 1 count leaves out new cards rated Got it, and keeps new ones missed', async () => {
+    const { api } = await start('Cram');
+    act(() => api().setCardRun({ ...api().cardRun!, queue: api().cardRun!.queue.slice(0, 2) }));
+    rate('2');
+    rate('1');
+    rate('2');
+    const summary = await screen.findByTestId('card-summary');
+    expect(within(summary).getByTestId('summary-box1')).toHaveTextContent('1');
+    expect(within(summary).getByRole('button', { name: 'Review 1 again' })).toBeInTheDocument();
   });
 
   it('Cram never changes the schedule', async () => {

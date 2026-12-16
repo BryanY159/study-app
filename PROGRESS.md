@@ -361,3 +361,12 @@ Plan: `docs/plans/drill-setup.md`. The four quick-start tiles, the inline topic 
 featured-source progress card are gone. Tests changed because of it: `drillSetupCombined` and
 `setupTree` replaced by `drillSetup.test.tsx`; quick-start cases removed from `practice`; tile
 cases removed from `studyBank` and `origins`; e2e flows open the topics sheet first.
+
+## v3.3.0: study improvements
+
+Plan: `docs/plans/v3.3.0.md`.
+
+Flashcard sessions: review order is shuffled, a missed card returns at most twice and stays in
+box 1 (due tomorrow) whatever its retries say, and the practice summary no longer counts new
+cards answered correctly as box 1. Tests changed because of it: `leitner.test.ts` (box 1 is due
+tomorrow, the review queue is compared as a set) and `cards.test.tsx` (the Again hint).

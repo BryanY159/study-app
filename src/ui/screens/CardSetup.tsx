@@ -70,12 +70,16 @@ export function CardSetup({ route }: { route: Route }) {
   const counts = deckCounts(ids, states, today);
   const newLeft = Math.max(0, progress.settings.newCardsPerDay - newCardsRatedToday(packReviews(cards, packId), today));
   const addNew = Math.min(chosenNew ?? newLeft, counts.new);
-  const queue = buildQueue({ cardKeys: ids, states, mode: presetSet ? 'cram' : 'due-new', today, newLeft: addNew, rand: mulberry32(randomSeed()) });
+  /** The cards of a session; a new seed each call, so every session gets its own order. */
+  const build = (mode: QueueMode) => buildQueue({ cardKeys: ids, states, mode, today, newLeft: addNew, rand: mulberry32(randomSeed()) });
+  const reviewMode: QueueMode = presetSet ? 'cram' : 'due-new';
+  const queue = build(reviewMode);
   const boxes = Array.from({ length: MAX_BOX }, (_, i) => ids.filter((id) => states[id]?.box === i + 1).length);
   const moduleOptions = ix.pack.modules.filter((m) => deck.some((c) => moduleOfCard(c).includes(m.id))).map((m) => [m.id, m.name] as const);
   const typeOptions = CARD_TYPES.filter((t) => deck.some((c) => c.type === t)).map((t) => [t, CARD_TYPE_LABEL[t]] as const);
 
-  const start = (mode: QueueMode, q: string[]) => {
+  const start = (mode: QueueMode) => {
+    const q = build(mode);
     if (!q.length) return;
     setCardRun({ packId, mode, queue: q, pos: 0, flipped: false, rated: [], undo: null, startedAt: now().toISOString(), topicIds: [...new Set(selected.flatMap((c) => c.topicIds))] });
     navigate('/cards/run');
@@ -93,7 +97,7 @@ export function CardSetup({ route }: { route: Route }) {
             <Stepper label="New cards to add" value={addNew} max={counts.new} onChange={setChosenNew} />
           </div>
         )}
-        <button type="button" className="btn primary big" disabled={!queue.length} onClick={() => start(presetSet ? 'cram' : 'due-new', queue)} data-testid="start-cards">
+        <button type="button" className="btn primary big" disabled={!queue.length} onClick={() => start(reviewMode)} data-testid="start-cards">
           Start review · {plural(queue.length)}
         </button>
       </section>
@@ -123,7 +127,7 @@ export function CardSetup({ route }: { route: Route }) {
         className="link-action study-all"
         disabled={!ids.length}
         data-testid="study-all"
-        onClick={() => start('cram', buildQueue({ cardKeys: ids, states, mode: 'cram', today, newLeft: 0, rand: mulberry32(randomSeed()) }))}
+        onClick={() => start('cram')}
       >
         Study all {plural(ids.length)} (ahead of schedule)
       </button>

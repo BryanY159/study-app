@@ -20,6 +20,7 @@ export {
   isLearned,
   LEARNED_BOX,
   localDay,
+  MAX_AGAIN_REPEATS,
   MAX_BOX,
   newCardsRatedToday,
   nextBox,
