@@ -354,3 +354,10 @@ Pack display names (`meta.packNames`, device-only), two-line pack names in the s
 Update check (before the v3.1.1 tag): an installed app that was resumed rather than reopened never looked for a new version. It now checks on return to the screen and on reconnect.
 
 App icon change (before the v3.1.1 tag): removing an installed app on iOS can delete its data, so picking a new icon now saves a sync file first, and Welcome can import it on the fresh install.
+
+## v3.2.0: drill setup
+
+Plan: `docs/plans/drill-setup.md`. The four quick-start tiles, the inline topic tree and the
+featured-source progress card are gone. Tests changed because of it: `drillSetupCombined` and
+`setupTree` replaced by `drillSetup.test.tsx`; quick-start cases removed from `practice`; tile
+cases removed from `studyBank` and `origins`; e2e flows open the topics sheet first.

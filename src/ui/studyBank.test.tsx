@@ -52,48 +52,25 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('study bank on Practice', () => {
-  it('shows a tile with progress and a button to drill the bank only', async () => {
-    await open('#/drill', orrin);
-    const tile = await screen.findByTestId('bank-tile');
-    expect(within(tile).getByTestId('bank-progress')).toHaveTextContent('0 / 2 worked through');
-    expect(within(tile).getByTestId('drill-bank').getAttribute('href')).toBe('#/drill?source=bank&filter=unseen');
-  });
-
-  it('counts a bank question once it has been answered (other questions do not count)', async () => {
-    const store = new MemoryDataStore();
-    const attempts = [att(orrin, 's1', 'q-bank-0001', ['A'], true), att(orrin, 's1', 'q-bank-0001', ['B'], false), att(orrin, 's1', 'q-alpha-0001', ['A'], true)];
-    await store.write('progress', { ...emptyProgress(), attempts });
-    await open('#/drill', orrin, store);
-    expect(await screen.findByTestId('bank-progress')).toHaveTextContent('1 / 2 worked through');
-  });
-
-  it('has no tile when the pack has no study-bank questions', async () => {
-    await open('#/drill', makePack({ alpha: 3 }));
-    await screen.findByRole('heading', { name: 'Set up a drill' });
-    expect(screen.queryByTestId('bank-tile')).toBeNull();
-  });
-});
-
-describe('drill filter "Study bank only"', () => {
+describe('study bank source chip', () => {
   it('is offered when the pack has bank questions, and the Home button opens the drill with it chosen', async () => {
     await open('#/drill?source=bank', orrin);
-    const radio = (await screen.findByRole('radio', { name: /Study bank only/ })) as HTMLInputElement;
+    const radio = (await screen.findByRole('radio', { name: 'Study bank' })) as HTMLInputElement;
     expect(radio.checked).toBe(true);
-    expect(screen.getByRole('button', { name: /Start drill · 2 study bank questions/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start drill · 2 questions/ })).toBeInTheDocument();
   });
 
   it('can be picked from the filter list', async () => {
     const user = userEvent.setup();
     await open('#/drill', orrin);
-    await user.click(await screen.findByRole('radio', { name: /Study bank only/ }));
-    expect(screen.getByRole('button', { name: /Start drill · 2 study bank questions/ })).toBeInTheDocument();
+    await user.click(await screen.findByRole('radio', { name: 'Study bank' }));
+    expect(screen.getByRole('button', { name: /Start drill · 2 questions/ })).toBeInTheDocument();
   });
 
   it('is not offered when the pack has no bank questions', async () => {
     await open('#/drill', makePack({ alpha: 3 }));
     await screen.findByRole('heading', { name: 'Set up a drill' });
-    expect(screen.queryByRole('radio', { name: /Study bank only/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Study bank' })).toBeNull();
   });
 });
 
@@ -101,7 +78,7 @@ describe('"Instructor\'s study bank" badge and the question note', () => {
   it('shows the badge in a drill, and the note above the explanations once answered', async () => {
     const user = userEvent.setup();
     await open('#/drill?source=bank&topics=beta-skyvine-growth', orrin); // only q-bank-0001 (has a note)
-    await user.click(await screen.findByRole('button', { name: /Start drill · 1 study bank question/ }));
+    await user.click(await screen.findByRole('button', { name: /Start drill · 1 question/ }));
     expect(await screen.findByTestId('bank-badge')).toHaveTextContent("Instructor's study bank");
     expect(screen.queryByTestId('question-note')).toBeNull(); // not before answering
     fireEvent.keyDown(window, { key: 'A' });
@@ -114,7 +91,7 @@ describe('"Instructor\'s study bank" badge and the question note', () => {
   it('a bank question without a note shows no notice', async () => {
     const user = userEvent.setup();
     await open('#/drill?source=bank&topics=beta-skyvine-signals', orrin); // only q-bank-0002
-    await user.click(await screen.findByRole('button', { name: /Start drill · 1 study bank question/ }));
+    await user.click(await screen.findByRole('button', { name: /Start drill · 1 question/ }));
     expect(await screen.findByTestId('bank-badge')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'A' });
     await screen.findByTestId('feedback');

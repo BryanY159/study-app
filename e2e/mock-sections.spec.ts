@@ -28,6 +28,7 @@ test('mock results: a score per section, Drill this section, and the history lin
   expect((await drill.boundingBox())!.height).toBeGreaterThanOrEqual(info.project.name === 'phone' ? 44 : 30);
   await drill.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Set up a drill' })).toBeVisible();
+  await page.getByTestId('topics-row').click();
   await expect(page.getByRole('checkbox', { name: 'Second season', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'First season', exact: true })).not.toBeChecked();
 

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../test/fixtures/sample-pack.json';
 import { makePack } from '../../test/makePack';
@@ -85,6 +85,7 @@ describe('mock results with sections', () => {
     window.location.hash = ember;
     render(provider(new MemoryDataStore()));
     await screen.findByRole('heading', { name: 'Set up a drill' });
+    fireEvent.click(screen.getByTestId('topics-row'));
     expect((screen.getByRole('checkbox', { name: 'Ember moss' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: 'First season' }) as HTMLInputElement).checked).toBe(false);
   });
