@@ -373,3 +373,6 @@ tomorrow, the review queue is compared as a set) and `cards.test.tsx` (the Again
 
 Skip flagged on Cards: the switch uses the Drill setting and also covers the due counts in the
 navigation and pack switcher. Related-card links still show their cards. No existing test changed.
+
+Compare answers: a toggle on Drill and Mock questions to cross out and reorder answers. No existing
+test changed. Not tried on a real iPhone.

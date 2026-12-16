@@ -253,6 +253,14 @@ pressed, so the button states the real number (linked scenario questions are nev
 chip, source and number are remembered per pack on the device; "Skip flagged" is the synced setting
 it always was.
 
+## Compare answers
+
+An unanswered multiple-choice question (Drill, Mock) has a Compare toggle: answers can be moved and
+crossed out. The arrangement rules are pure functions in `src/ui/compare.ts`; it is display only and
+never reaches scoring. In a drill a tap only selects while comparing, and Submit answers. A mock
+saves the arrangement in `activeMock.compare` (optional, device-local); the toggle itself is not
+saved.
+
 ## PWA (installable, offline)
 
 - **Changing the app icon** needs a re-add, and on iOS removing a Home Screen app can delete its

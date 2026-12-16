@@ -625,3 +625,26 @@ button.welcome-restore { align-self: center; min-height: 44px; }
 .text-input.other-count { flex: 1 1 56px; width: 56px; min-width: 52px; max-width: 76px; padding: 0 4px; min-height: 44px; text-align: center; border-radius: var(--radius-btn); }
 .text-input.other-count.on { background: var(--accent-tint); border-color: var(--accent-ink); color: var(--accent-ink); font-weight: 600; }
 .skip-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+
+/* Compare answers (v3.3) */
+.answers { display: flex; flex-direction: column; gap: 10px; }
+.answers-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.compare-toggle { min-height: 44px; }
+.compare-toggle[aria-pressed='true'] { color: var(--accent-ink); border-color: var(--accent-ink); background: var(--accent-tint); }
+.compare-option { display: flex; flex-direction: column; min-width: 0; border: 2px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.compare-option.selected { border-color: var(--accent-ink); background: var(--accent-tint); }
+.compare-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px 0; }
+.compare-head .grow { flex: 1; }
+.answers .key { flex: none; width: 32px; height: 32px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; background: var(--chip); color: var(--text-2); }
+.compare-option.selected .key { background: var(--accent); color: var(--on-accent); }
+.answers .answer-tool { min-width: 44px; min-height: 44px; }
+.answers .answer-tool:disabled { opacity: 0.4; cursor: default; }
+.compare-body { display: block; width: 100%; min-width: 0; min-height: 44px; flex: 1; padding: 8px 12px 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; line-height: 1.45; text-align: left; cursor: pointer; border-radius: var(--radius-card); }
+.compare-body .text { display: block; }
+.crossed-row { display: flex; align-items: center; gap: 12px; padding: 4px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); color: var(--muted); }
+.crossed-row .key { opacity: 0.55; }
+.crossed-row s { flex: 1; }
+@media (min-width: 1024px) {
+  .options.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .page.narrow.comparing { max-width: 1200px; }
+}

@@ -86,10 +86,12 @@ function Figure({ file, caption }: { file: string; caption: string }) {
 }
 
 /** Answer options before feedback (drill) or during a mock. Pack order, never shuffled. */
-export function OptionPicker({ q, selected, onPick }: { q: Question; selected: string | null; onPick: (key: string) => void }) {
+export function OptionPicker({ q, keys, selected, onPick }: { q: Question; keys?: readonly string[]; selected: string | null; onPick: (key: string) => void }) {
+  // `keys` narrows and re-orders the list (a mock exam's kept cross-outs and order).
+  const options = keys ? keys.flatMap((k) => q.options.filter((o) => o.key === k)) : q.options;
   return (
     <div className="options" role="radiogroup" aria-label="Answer choices">
-      {q.options.map((o) => (
+      {options.map((o) => (
         <button
           key={o.key}
           type="button"

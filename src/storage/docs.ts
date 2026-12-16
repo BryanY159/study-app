@@ -50,6 +50,8 @@ export const ActiveMockSchema = z.object({
   warnings: z.array(z.string()),
   /** v3.1: the countdown is hidden (the time limit still applies). */
   hideTimer: z.boolean().optional(),
+  /** v3.3: per question, the Compare order and crossed-out answers. Display only, never scored. */
+  compare: z.record(z.string(), z.object({ order: z.array(z.string()), crossed: z.array(z.string()) })).optional(),
 });
 
 export const ProgressDocSchema = z.object({
