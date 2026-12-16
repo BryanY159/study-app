@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, INTERVAL_DAYS, localDay, nextBox, requeueAgain, type Rating } from '../../engine/leitner';
 import { cardsOf, type Flashcard } from '../../pack/schema';
 import { cardKey } from '../../storage/docs';
-import { editableFlag } from '../../engine/flags';
+import { editableFlag, flaggedCardIds } from '../../engine/flags';
 import { useApp, type CardRun as CardRunState, type CardUndo } from '../../state/AppProvider';
 import { CardFace } from '../components/CardFace';
 import { FlagDialog } from '../components/FlagDialog';
@@ -242,7 +242,7 @@ function RatingButtons({ flipped, onFlip, onRate, hint, keys }: { flipped: boole
 
 /** End of a session: counts, the box spread, the next due day, and what to do next. */
 function CardSummary({ run }: { run: CardRunState }) {
-  const { ix, cards, setCardRun, now } = useApp();
+  const { ix, cards, progress, flags, setCardRun, now } = useApp();
   if (!ix) return null;
   const packId = ix.pack.packId;
   const reviewed = new Set(run.rated.map((r) => r.cardId));
@@ -257,7 +257,9 @@ function CardSummary({ run }: { run: CardRunState }) {
     return run.rated.some((r) => r.cardId === id && r.rating === 'again');
   });
   const today = localDay(now());
+  const skipped = progress.settings.hideFlagged ? flaggedCardIds(packId, flags.flags) : null;
   const upcoming = cardsOf(ix.pack)
+    .filter((c) => !skipped?.has(c.id))
     .map((c) => cards.states[cardKey(packId, c.id)])
     .filter((s): s is NonNullable<typeof s> => !!s && !s.fresh && s.dueDate > today)
     .map((s) => s.dueDate)

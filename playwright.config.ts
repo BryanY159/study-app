@@ -21,9 +21,9 @@ export default defineConfig({
     { name: 'phone', testIgnore: /perf.spec/, use: { browserName: 'webkit', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },
     { name: 'tablet', testIgnore: /perf.spec/, use: { browserName: 'webkit', viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
     { name: 'desktop', testIgnore: /perf.spec/, use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
-    { name: 'phone-chromium', testMatch: /(drill-setup|card-retry)\.spec/, use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },
-    { name: 'tablet-chromium', testMatch: /(drill-setup|card-retry)\.spec/, use: { browserName: 'chromium', viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
-    { name: 'desktop-webkit', testMatch: /(drill-setup|card-retry)\.spec/, use: { browserName: 'webkit', viewport: { width: 1280, height: 800 } } },
+    { name: 'phone-chromium', testMatch: /(drill-setup|card-retry|cards-flagged)\.spec/, use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },
+    { name: 'tablet-chromium', testMatch: /(drill-setup|card-retry|cards-flagged)\.spec/, use: { browserName: 'chromium', viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+    { name: 'desktop-webkit', testMatch: /(drill-setup|card-retry|cards-flagged)\.spec/, use: { browserName: 'webkit', viewport: { width: 1280, height: 800 } } },
     // The timing test (e2e/perf.spec.ts) runs last and alone: each perf project waits for the one before it,
     // and the first waits for every functional project, so nothing else loads the machine while it measures.
     { name: 'perf-phone', testMatch: /perf.spec/, dependencies: ['phone', 'tablet', 'desktop', 'phone-chromium', 'tablet-chromium', 'desktop-webkit'], use: { browserName: 'webkit', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },

@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { buildQueue, deckCounts, localDay, MAX_BOX, newCardsRatedToday, type QueueMode } from '../../engine/leitner';
 import { mulberry32, randomSeed } from '../../engine/rng';
 import { CARD_TYPES, cardsOf, type CardType, type Flashcard } from '../../pack/schema';
+import { flaggedCardIds } from '../../engine/flags';
 import { packReviews, schedulerStates } from '../../storage/cards';
 import { useApp } from '../../state/AppProvider';
 import { CARD_TYPE_LABEL } from '../components/CardFace';
 import { minutesFor } from '../components/CardsTile';
-import { Stepper } from '../components/Controls';
+import { Stepper, Switch } from '../components/Controls';
 import { navigate, type Route } from '../router';
 import { Welcome } from './Welcome';
 
@@ -40,7 +41,7 @@ function Chips<T extends string>({ label, options, picked, onPick }: { label: st
 
 /** FR-11: what is due, how many new cards to add, filters, and where the cards sit. */
 export function CardSetup({ route }: { route: Route }) {
-  const { ix, cards, progress, setCardRun, now } = useApp();
+  const { ix, cards, progress, flags, setCardRun, updateSettings, now } = useApp();
   const deck = useMemo(() => (ix ? cardsOf(ix.pack) : []), [ix]);
   const presetIds = route.query.get('ids')?.split(',').filter(Boolean) ?? null;
   const presetTopics = route.query.get('topics')?.split(',').filter(Boolean);
@@ -63,9 +64,13 @@ export function CardSetup({ route }: { route: Route }) {
   const today = localDay(now());
   const states = schedulerStates(cards, packId, deck);
   const presetSet = presetIds ? new Set(presetIds) : null;
-  const selected = deck.filter((c) =>
+  const matching = deck.filter((c) =>
     presetSet ? presetSet.has(c.id) : (!modules.size || moduleOfCard(c).some((m) => m && modules.has(m))) && (!types.size || types.has(c.type)),
   );
+  // "Skip flagged" is the setting Drill uses. Related-card links show their cards whatever it says.
+  const skipFlagged = progress.settings.hideFlagged;
+  const flagged = skipFlagged && !presetSet ? flaggedCardIds(packId, flags.flags) : null;
+  const selected = flagged ? matching.filter((c) => !flagged.has(c.id)) : matching;
   const ids = selected.map((c) => c.id);
   const counts = deckCounts(ids, states, today);
   const newLeft = Math.max(0, progress.settings.newCardsPerDay - newCardsRatedToday(packReviews(cards, packId), today));
@@ -74,7 +79,8 @@ export function CardSetup({ route }: { route: Route }) {
   const build = (mode: QueueMode) => buildQueue({ cardKeys: ids, states, mode, today, newLeft: addNew, rand: mulberry32(randomSeed()) });
   const reviewMode: QueueMode = presetSet ? 'cram' : 'due-new';
   const queue = build(reviewMode);
-  const boxes = Array.from({ length: MAX_BOX }, (_, i) => ids.filter((id) => states[id]?.box === i + 1).length);
+  // Flagged cards keep their box, so the chart shows them even while they are skipped.
+  const boxes = Array.from({ length: MAX_BOX }, (_, i) => matching.filter((c) => states[c.id]?.box === i + 1).length);
   const moduleOptions = ix.pack.modules.filter((m) => deck.some((c) => moduleOfCard(c).includes(m.id))).map((m) => [m.id, m.name] as const);
   const typeOptions = CARD_TYPES.filter((t) => deck.some((c) => c.type === t)).map((t) => [t, CARD_TYPE_LABEL[t]] as const);
 
@@ -106,6 +112,10 @@ export function CardSetup({ route }: { route: Route }) {
         <>
           <Chips label="Topics" options={moduleOptions} picked={modules} onPick={setModules} />
           <Chips label="Card types" options={typeOptions} picked={types} onPick={setTypes} />
+          <div className="skip-row">
+            <span>Skip flagged</span>
+            <Switch label="Skip flagged" checked={skipFlagged} onChange={(hideFlagged) => updateSettings({ hideFlagged })} />
+          </div>
         </>
       )}
 

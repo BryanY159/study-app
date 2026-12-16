@@ -45,6 +45,10 @@ export function flagState(flag: Flag, packs: readonly Pack[]): FlagState {
   return 'open';
 }
 
+/** Ids of this pack's flagged cards, pre-flags included ("Skip flagged"). */
+export const flaggedCardIds = (packId: string, flags: readonly Flag[]): Set<string> =>
+  new Set(flags.filter((f) => f.packId === packId && f.itemType === 'card').map((f) => f.questionId));
+
 /** The flag the Flag button edits. A resolved flag is done with: flagging the question again starts a new one. */
 export function editableFlag(flags: readonly Flag[], packs: readonly Pack[], packId: string, questionId: string, itemType: Flag['itemType'] = 'question'): Flag | undefined {
   return flags.find((f) => f.packId === packId && f.itemType === itemType && f.questionId === questionId && flagState(f, packs) !== 'resolved');
