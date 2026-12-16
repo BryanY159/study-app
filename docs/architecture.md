@@ -243,6 +243,14 @@ into `dist/` as is.
   fields, open dialogs and modified keys. Key hints show only on laptop.
 - **Reduced motion** turns transitions and animations off.
 
+## Drill setup
+
+One column: a Topics row (the tree opens in a sheet or dialog), "Which ones" chips and "How many".
+The rules are pure functions in `src/engine/drillSetup.ts`. The drill is picked before Start is
+pressed, so the button states the real number (linked scenario questions are never split). Topics,
+chip, source and number are remembered per pack on the device; "Skip flagged" is the synced setting
+it always was.
+
 ## PWA (installable, offline)
 
 - **Changing the app icon** needs a re-add, and on iOS removing a Home Screen app can delete its

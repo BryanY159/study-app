@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expandTree, importPack } from './flows';
+import { closeTopics, importPack, openTopics } from './flows';
 
 // The collapsible group > module > topic tree on drill setup and card deck setup (Orrin sample pack:
 // "First season" = Glowroots + Skyvines, "Second season" = Ember moss). Runs at phone, tablet and desktop.
@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test('drill setup is collapsed by default and remembers what is open after a reload', async ({ page }) => {
   await page.goto('/#/drill');
+  await page.getByTestId('topics-row').click();
   await expect(page.getByRole('checkbox', { name: 'First season' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Glowroots', exact: true })).toHaveCount(0);
 
@@ -27,6 +28,7 @@ test('drill setup is collapsed by default and remembers what is open after a rel
   await expect(page.getByRole('checkbox', { name: /^Glowroot anatomy/ })).toBeVisible();
 
   await page.reload();
+  await page.getByTestId('topics-row').click();
   await expect(page.getByRole('checkbox', { name: /^Glowroot anatomy/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Collapse First season' })).toHaveAttribute('aria-expanded', 'true');
   // Skyvines was never opened, and Second season is still closed.
@@ -36,7 +38,7 @@ test('drill setup is collapsed by default and remembers what is open after a rel
 
 test('unticking a topic makes its module and group partly selected, and the drill uses only what is ticked', async ({ page }) => {
   await page.goto('/#/drill');
-  await expandTree(page);
+  await openTopics(page);
   await page.getByRole('checkbox', { name: /^Glowroot light cycles/ }).uncheck();
 
   const partly = (name: string) => page.getByRole('checkbox', { name, exact: true }).evaluate((el) => (el as HTMLInputElement).indeterminate);
@@ -55,6 +57,7 @@ test('unticking a topic makes its module and group partly selected, and the dril
   const count = Number((await row.locator('.tt-meta').textContent())!.trim());
   expect(count).toBeGreaterThan(0);
   await row.getByRole('checkbox').check();
+  await closeTopics(page);
   await expect(page.getByRole('button', { name: /Start drill/ })).toHaveText(`Start drill · ${count} question${count === 1 ? '' : 's'}`);
   await page.getByRole('button', { name: /Start drill/ }).click();
   await expect(page.getByTestId('drill-position')).toContainText(`Question 1 of ${count}`);
@@ -64,6 +67,7 @@ test('unticking a topic makes its module and group partly selected, and the dril
 test('keyboard only: Enter opens a branch, Space ticks a checkbox', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard flow runs on desktop');
   await page.goto('/#/drill');
+  await page.getByTestId('topics-row').click();
   const chevron = page.getByTestId('tree-toggle-group').first();
   await chevron.focus();
   await page.keyboard.press('Enter');
@@ -80,7 +84,7 @@ test('keyboard only: Enter opens a branch, Space ticks a checkbox', async ({ pag
 for (const [name, url] of SCREENS) {
   test(`${name}: every row, chevron and checkbox is at least 44px, with nothing sideways`, async ({ page }) => {
     await page.goto(url);
-    await expandTree(page);
+    await openTopics(page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('.ttree button, .ttree .tt-label')]
         .filter((el) => el.offsetParent !== null)

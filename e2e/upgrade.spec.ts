@@ -48,8 +48,7 @@ async function expectUpgraded(page: Page) {
   await expect(rows).toHaveCount(2);
 
   await page.goto('/#/drill');
-  await expect(page.getByTestId('bank-tile')).toContainText("Instructor's study bank");
-  await expect(page.getByTestId('bank-progress')).toContainText('1 / 2 worked through');
+  await expect(page.getByRole('radiogroup', { name: 'Questions from' }).getByRole('radio', { name: 'Study bank' })).toBeVisible();
 
   await page.goto('/#/flags');
   const flags = page.getByTestId('flag-item');

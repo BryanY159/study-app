@@ -11,7 +11,15 @@ export async function importPack(page: Page, url: string, file = SAMPLE_PACK, qu
   await expect(page.getByTestId('data-message')).toContainText(`${questions} questions`);
 }
 
-/** Open every branch of the topic tree (drill and card setup start collapsed). */
+/** Drill setup keeps the topic tree in a sheet: open it, with every branch open. */
+export async function openTopics(page: Page) {
+  await page.getByTestId('topics-row').click();
+  await expandTree(page);
+}
+
+export const closeTopics = (page: Page) => page.getByRole('button', { name: /^Done ·/ }).click();
+
+/** Open every branch of the topic tree (it starts collapsed). */
 export async function expandTree(page: Page) {
   const link = page.getByTestId('tree-expand-all');
   if ((await link.textContent())?.includes('Expand all')) await link.click();
@@ -21,14 +29,14 @@ export async function expandTree(page: Page) {
 export async function drillFlow(page: Page, url: string) {
   await importPack(page, url);
   await page.goto(url + '#/drill');
-  await expandTree(page);
+  await openTopics(page);
   // Everything starts selected: clear each module, then pick one topic.
   for (const name of ['Glowroots', 'Skyvines', 'Ember moss']) {
     const box = page.getByRole('checkbox', { name, exact: true });
     if (await box.isChecked()) await box.click();
   }
   await page.getByRole('checkbox', { name: /^Glowroot anatomy/ }).check();
-  await page.getByRole('button', { name: '10', exact: true }).click();
+  await closeTopics(page);
   await page.getByRole('button', { name: /Start drill/ }).click();
 
   for (let i = 1; i <= 3; i++) {

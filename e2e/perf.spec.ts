@@ -28,7 +28,7 @@ test('perf: 600-question pack imports and stays fast', async ({ page }) => {
   expect(dashboardMs).toBeLessThan(1000);
 
   await page.goto(APP + '#/drill');
-  await page.getByRole('button', { name: /^All \(600\)/ }).click();
+  await page.getByRole('radiogroup', { name: 'How many' }).getByRole('radio', { name: 'All 600' }).check();
   await page.getByRole('button', { name: /Start drill/ }).click();
   const times: number[] = [];
   for (let i = 1; i <= 10; i++) {

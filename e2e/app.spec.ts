@@ -89,7 +89,7 @@ test('an embedded (data: URI) figure from an imported pack renders', async ({ pa
   const q = sample.questions.find((x: { scenarioId: string | null }) => x.scenarioId === sc.id);
 
   await page.goto(APP + '#/drill?topics=' + q.topicIds[0]);
-  await page.getByRole('button', { name: /^All \(/ }).click();
+  await page.getByRole('radiogroup', { name: 'How many' }).getByRole('radio', { name: /^All/ }).check();
   await page.getByRole('button', { name: /Start drill/ }).click();
   // Step through the drill (order is random), waiting for each question to render, until the figure shows.
   for (let i = 1; i <= 12; i++) {

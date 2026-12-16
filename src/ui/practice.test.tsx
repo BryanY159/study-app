@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { attempt, makePack } from '../../test/makePack';
 import { AppProvider } from '../state/AppProvider';
 import { MemoryDataStore } from '../storage/DataStore';
-import { emptyFlags, emptyProgress, type ProgressDoc, type Session } from '../storage/docs';
+import { emptyProgress, type ProgressDoc, type Session } from '../storage/docs';
 import { App } from './App';
 
 const pack = makePack({ a: 4, b: 2 }, { questionCount: 3 });
@@ -13,7 +13,6 @@ const mock = (id: string): Session => ({ id, mode: 'mock', packId: 'test-pack', 
 async function open(hash: string, progress: Partial<ProgressDoc> = {}) {
   const store = new MemoryDataStore();
   await store.write('progress', { ...emptyProgress(), ...progress });
-  await store.write('flags', { ...emptyFlags(), flags: [{ id: 'f1', packId: 'test-pack', packVersion: 1, itemType: 'question', questionId: 'q-b-0002', reason: 'other', comment: '', mode: 'drill', source: 'user', createdAt: '2026-11-01T00:00:00Z', updatedAt: '' }] });
   window.location.hash = hash;
   render(
     <AppProvider store={store} bundledPacks={[pack]} loadImported={async () => []} saveImported={async () => {}}>
@@ -28,39 +27,6 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   window.location.hash = '';
-});
-
-const drilled = async (store: MemoryDataStore) => {
-  await screen.findByTestId('drill-position');
-  let ids: string[] = [];
-  await waitFor(async () => {
-    const s = ((await store.read('progress')) as ProgressDoc).sessions.at(-1)!;
-    expect(s.mode).toBe('drill');
-    ids = s.questionIds;
-  });
-  return ids.sort();
-};
-
-describe('Practice: quick start', () => {
-  const attempts = [answer('q-a-0001', false, 1), answer('q-a-0002', false, 2), answer('q-a-0003', true, 3)];
-
-  it('counts each tile', async () => {
-    await open('#/drill', { attempts });
-    const text = (id: string) => screen.getByTestId(`quick-${id}`).textContent;
-    expect([text('weak'), text('unseen'), text('missed'), text('flagged')]).toEqual(['Weak spots1 under 60%', 'Not seen yet3', 'Missed2', 'Flagged1']);
-  });
-
-  it('Missed drills the missed questions', async () => {
-    const store = await open('#/drill', { attempts });
-    fireEvent.click(screen.getByTestId('quick-missed'));
-    expect(await drilled(store)).toEqual(['q-a-0001', 'q-a-0002']);
-  });
-
-  it('Flagged drills the flagged questions', async () => {
-    const store = await open('#/drill');
-    fireEvent.click(screen.getByTestId('quick-flagged'));
-    expect(await drilled(store)).toEqual(['q-b-0002']);
-  });
 });
 
 describe('Practice: mock exam', () => {
